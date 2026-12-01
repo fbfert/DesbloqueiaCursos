@@ -8,7 +8,7 @@ sem as conclusões de quem produziu. Depois, agentes de correção aplicaram os 
 | Curso | Achados (alta/média/baixa) | Corrigido |
 |---|---|---|
 | 130 Autismo | 79 (2/24/53) | 21 aulas, 16 questões |
-| 131 TDAH | 112 (4/32/76) | 24 aulas, 28 questões (3 aulas pendentes, ver abaixo) |
+| 131 TDAH | 112 (4/32/76) | 24 aulas, 28 questões |
 | 132 Educação Inclusiva | 111 (5/43/63) | 16 aulas, 29 questões |
 | 133 Transtornos | 78 (5/31/42) | 17 aulas, 32 questões |
 
@@ -34,7 +34,7 @@ termos/normas, pranchas das figuras alteradas (um rótulo sobreposto corrigido e
 Conteúdo novo escrito na revisão (precisa da leitura profissional já pendente): ~25 questões reescritas com
 cena nova; o desfecho do caso Aline (2096, "3 de 5 dias"); a medida "cerca de cinco minutos" (2121).
 
-## Pendente
-- **131, aulas 2088, 2091 e 2095**: correções prontas em dry-run (`revisao/fix131/B/corr2.json`), gravação
-  negada pelo classificador de permissão ao agente; aguardando o usuário. Depois disso, trocar as remissões
-  por número nessas 3 aulas (`scratchpad/refs.py`).
+## Fechamento do 131
+As correções de 2088, 2091 e 2095 (negadas ao agente pelo classificador) foram gravadas pelo usuário via `!`;
+depois, as remissões por número nessas aulas foram trocadas. Varredura final dos 4 cursos: nenhuma remissão por
+número, nenhuma entidade quebrada, 2 figuras em todas as aulas; quiz 53 com 90 distintas e viés dentro da meta.
