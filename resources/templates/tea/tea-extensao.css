@@ -59,3 +59,9 @@ details.devolutiva .devolutiva-corpo p:last-child{margin-bottom:0;}
 .figura{margin:22px 0;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;}
 .figura svg{display:block;width:100%;height:auto;max-width:680px;margin:0 auto;}
 .figura figcaption{margin-top:10px;font-size:.85rem;line-height:1.5;color:var(--texto2);text-align:center;}
+
+/* Checklist: o design-system usa display:flex no <li>, o que separa em colunas
+   cada trecho com <strong>/<em>. Aqui o item volta a ser bloco de texto corrido
+   e a caixinha fica posicionada a esquerda. */
+.checklist li{display:block;position:relative;padding-left:28px;}
+.checklist li::before{position:absolute;left:0;top:9px;margin-top:2px;}
