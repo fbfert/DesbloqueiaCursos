@@ -1,0 +1,55 @@
+/* ------------------------------------------------------------------
+   EXTENSAO TEA NO ESTAGIO - componentes do curso "Prepare-se para o
+   estagio | Autismo na Educacao Infantil e nos Anos Iniciais".
+   O design-system.css acima e a fonte de verdade compartilhada e nao
+   foi alterado. Este bloco so acrescenta, e nada aqui depende de JS:
+   (1) .cena - cena escolar narrada, base de toda analise do curso;
+   (2) .registro - registro pedagogico, com variante "antes/depois"
+       para a reescrita de registros vagos ("nao quis participar");
+   (3) .exercicio + details.devolutiva - exercicio com devolutiva
+       comentada que o cursista abre depois de responder. Usa
+       <details>/<summary> nativos: funciona sem script no iframe;
+   (4) .observado / .hipotese - separar o que se viu do que se supoe.
+   ------------------------------------------------------------------ */
+
+/* Cena escolar */
+.cena{position:relative;margin:20px 0;padding:18px 18px 16px;background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--laranja);border-radius:14px;}
+.cena-rotulo{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:999px;background:rgba(255,106,0,.12);color:#c2410c;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;}
+.cena p{margin:0 0 10px;}
+.cena p:last-child{margin-bottom:0;}
+
+/* Registro pedagogico */
+.registro{margin:18px 0;padding:14px 16px;background:#fffdf5;border:1px dashed #d6c79a;border-radius:12px;font-size:.93rem;}
+.registro-cabecalho{display:block;margin-bottom:6px;font-size:.76rem;font-weight:800;color:#8a6d1d;text-transform:uppercase;letter-spacing:.04em;}
+.registro p{margin:0 0 8px;}
+.registro p:last-child{margin-bottom:0;}
+.registro.vago{background:rgba(255,77,109,.06);border-color:rgba(255,77,109,.4);}
+.registro.vago .registro-cabecalho{color:#be123c;}
+.registro.descritivo{background:rgba(0,201,167,.07);border-color:rgba(0,201,167,.45);}
+.registro.descritivo .registro-cabecalho{color:#0f766e;}
+
+/* Observado x hipotese */
+.observado,.hipotese{margin:14px 0;padding:12px 14px;border-radius:12px;font-size:.93rem;}
+.observado{background:rgba(0,201,167,.08);border:1px solid rgba(0,201,167,.35);}
+.hipotese{background:rgba(124,58,237,.07);border:1px solid rgba(124,58,237,.3);}
+.observado strong:first-child,.hipotese strong:first-child{display:block;margin-bottom:4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;}
+.observado strong:first-child{color:#0f766e;}
+.hipotese strong:first-child{color:var(--roxo2);}
+
+/* Exercicio com devolutiva comentada */
+.exercicio{margin:24px 0;padding:18px;background:var(--surface);border:1px solid var(--border);border-top:4px solid var(--roxo2);border-radius:14px;}
+.exercicio-rotulo{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:999px;background:rgba(124,58,237,.1);color:var(--roxo);font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;}
+.exercicio ol.opcoes{list-style:none;margin:12px 0;padding:0;counter-reset:op;}
+.exercicio ol.opcoes li{position:relative;counter-increment:op;padding:9px 12px 9px 40px;margin-bottom:6px;border:1px solid var(--border);border-radius:10px;font-size:.92rem;background:var(--bg);}
+.exercicio ol.opcoes li::before{content:counter(op,upper-alpha) ')';position:absolute;left:13px;top:9px;font-weight:800;color:var(--roxo);font-size:.86rem;}
+details.devolutiva{margin-top:12px;border:1px solid rgba(0,201,167,.4);border-radius:12px;background:rgba(0,201,167,.06);}
+details.devolutiva summary{cursor:pointer;padding:10px 14px;font-weight:700;color:#0f766e;list-style:none;}
+details.devolutiva summary::-webkit-details-marker{display:none;}
+details.devolutiva summary::before{content:'+';display:inline-block;width:1.2em;font-weight:800;}
+details.devolutiva[open] summary::before{content:'\2212';}
+details.devolutiva .devolutiva-corpo{padding:0 14px 12px;font-size:.93rem;}
+details.devolutiva .devolutiva-corpo p{margin:0 0 8px;}
+details.devolutiva .devolutiva-corpo p:last-child{margin-bottom:0;}
+
+/* Pergunta de reflexao curta, sem gabarito fechado */
+.pergunta{margin:16px 0;padding:12px 16px;background:rgba(75,0,142,.05);border-radius:12px;font-weight:600;color:var(--roxo);}
