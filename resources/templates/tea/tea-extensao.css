@@ -53,3 +53,9 @@ details.devolutiva .devolutiva-corpo p:last-child{margin-bottom:0;}
 
 /* Pergunta de reflexao curta, sem gabarito fechado */
 .pergunta{margin:16px 0;padding:12px 16px;background:rgba(75,0,142,.05);border-radius:12px;font-weight:600;color:var(--roxo);}
+
+/* Figura ilustrativa (SVG inline, desenhado no proprio HTML). Esquematica,
+   sempre com legenda; acrescenta informacao, nunca so decora. */
+.figura{margin:22px 0;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;}
+.figura svg{display:block;width:100%;height:auto;max-width:680px;margin:0 auto;}
+.figura figcaption{margin-top:10px;font-size:.85rem;line-height:1.5;color:var(--texto2);text-align:center;}

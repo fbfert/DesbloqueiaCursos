@@ -78,3 +78,16 @@ recarregado), em uns 8 minutos de relógio para a produção.
 - **Thumbnail.**
 - **Revisão por profissional de educação inclusiva antes de divulgar**, com prioridade
   para os módulos 2 (observação × avaliação clínica) e 3 (devolutiva × recompensa).
+
+## Adendo 2026-12-01 — figuras e capas (cursos 130 e 131)
+
+- Backup anterior às mudanças: `/home/desbloqueiacursos/backups/cursos-130-131-20261201-1357/cursos-130-131.sql`
+  (linhas de curso, turma, módulos, itens, aulas e quizzes dos dois cursos; restaurável por `mysql`).
+- 100 figuras SVG inline (2 por aula, nas 50 aulas), desenhadas por 10 agentes Sonnet + piloto,
+  seguindo `resources/templates/tea/guia-figuras.md`. Componente `.figura` em `tea-extensao.css`.
+- Verificação: texto das aulas idêntico ao backup (comparação do corpo sem as `<figure>`), exceto a
+  correção da aula 2096 ("primeira da fila" → "terceira da fila", contradizia o registro da mesma aula);
+  nenhum `<script>`/`<image>`/`on*`/href externo; todas com `aria-label` e legenda; ids sem colisão;
+  revisão visual das 100 em pranchas.
+- Capas 1280×720 aplicadas como thumbnail dos dois cursos (WebP ~30 KB, via `OtimizadorImagem`).
+- `gravar_aula_tea.php --exportar=` exporta o corpo atual do banco para edição.

@@ -16,6 +16,7 @@
  * Uso:
  *   php scripts/gravar_aula_tea.php --item=1924 --corpo=/caminho/corpo.html
  *   php scripts/gravar_aula_tea.php --item=1924 --corpo=... --dry-run
+ *   php scripts/gravar_aula_tea.php --item=1924 --exportar=/caminho/corpo.html
  *   php scripts/gravar_aula_tea.php --listar-pendentes
  */
 
@@ -36,7 +37,7 @@ const SLUG_CURSO = 'estagio-autismo-educacao-infantil-anos-iniciais';
 const TEMPLATES = BASE_PATH . '/resources/templates/tea';
 const CORPO_MINIMO = 18000; // bytes; aulas deste curso ficam entre 22 e 40 KB
 
-$opts = getopt('', ['item:', 'corpo:', 'dry-run', 'listar-pendentes', 'slug:']);
+$opts = getopt('', ['item:', 'corpo:', 'dry-run', 'listar-pendentes', 'slug:', 'exportar:']);
 $pdo = \App\Core\Database::connection();
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $st = $pdo->prepare('SELECT id FROM cursos_eventos WHERE slug = ? AND deleted_at IS NULL');
@@ -64,6 +65,20 @@ if (isset($opts['listar-pendentes'])) {
 }
 
 $itemId = isset($opts['item']) ? (int) $opts['item'] : 0;
+if ($itemId > 0 && isset($opts['exportar'])) {
+    // Exporta o corpo atual (entre <body> e </body>) para editar e regravar.
+    // O banco e a fonte de verdade: correcoes podem ter sido feitas direto nele.
+    $st = $pdo->prepare('SELECT h.conteudo FROM conteudo_htmls h JOIN conteudo_itens i ON i.id = h.item_id WHERE h.item_id = ? AND i.curso_evento_id = ?');
+    $st->execute([$itemId, $cursoTea]);
+    $pagina = (string) $st->fetchColumn();
+    if (!preg_match('~<body>\s*(.*?)\s*</body>~s', $pagina, $m)) {
+        fwrite(STDERR, "Item {$itemId} sem corpo gravado neste curso.\n");
+        exit(1);
+    }
+    file_put_contents((string) $opts['exportar'], $m[1] . "\n");
+    printf("Corpo do item %d exportado (%d bytes)\n", $itemId, strlen($m[1]));
+    exit(0);
+}
 $caminhoCorpo = $opts['corpo'] ?? '';
 if ($itemId <= 0 || $caminhoCorpo === '') {
     fwrite(STDERR, "Uso: php scripts/gravar_aula_tea.php --item=<id> --corpo=<arquivo> [--dry-run]\n");
