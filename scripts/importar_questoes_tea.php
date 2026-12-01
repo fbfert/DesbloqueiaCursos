@@ -29,6 +29,9 @@
  *   ]
  * }
  *
+ * Cursos da coleção "Prepare-se para o estágio": --slug=<slug do curso> (padrão: o
+ * curso 130, TEA). O curso de TDAH usa --slug=estagio-tdah-educacao-infantil-anos-iniciais.
+ *
  * Uso:
  *   php scripts/importar_questoes_tea.php --arquivo=lote.json --dry-run
  *   php scripts/importar_questoes_tea.php --arquivo=lote.json
@@ -52,12 +55,17 @@ const ALTERNATIVAS_OAB = 4;          // A, B, C e D
 const MARGEM_PERCEPTIVEL = 15;       // caracteres, mesmo corte do verificador
 const TETO_VIES_COMPRIMENTO = 0.25;  // no maximo 1 em 4, que e o acaso com 4 opcoes
 const TETO_POSICAO_PURA = 0.60;      // 'correta e a mais curta' sem exigir margem perceptivel
+// 'correta e a mais longa', sem margem. Nos cursos 130 e 131 a margem de 15
+// caracteres deixou passar a correta como a mais longa em ~50% das questoes
+// (acaso: 25%), quase sempre por poucos caracteres. Chutar a mais longa
+// acertava metade. Teto de 40% por lote.
+const TETO_MAIS_LONGA_PURA = 0.40;
 // Limites reais das colunas. Sem estas checagens o --dry-run aprova o lote e a
 // importacao real morre com 'Data too long', jogando fora o trabalho do autor.
 const MAX_REFERENCIA = 120;          // conteudo_quiz_perguntas.referencia varchar(120)
 const MAX_TEMA = 190;                // conteudo_quiz_perguntas.tema varchar(190)
 
-$opts = getopt('', ['arquivo:', 'dry-run']);
+$opts = getopt('', ['arquivo:', 'dry-run', 'slug:']);
 $caminho = $opts['arquivo'] ?? '';
 if ($caminho === '' || !is_file($caminho)) {
     fwrite(STDERR, "Uso: php scripts/importar_questoes_tea.php --arquivo=<lote.json> [--dry-run]\n");
@@ -73,10 +81,11 @@ if (!is_array($dados)) {
 $pdo = \App\Core\Database::connection();
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $st = $pdo->prepare('SELECT id FROM cursos_eventos WHERE slug = ? AND deleted_at IS NULL');
-$st->execute([SLUG_CURSO]);
+$slugCurso = isset($opts['slug']) && $opts['slug'] !== '' ? (string) $opts['slug'] : SLUG_CURSO;
+$st->execute([$slugCurso]);
 $cursoTea = (int) $st->fetchColumn();
 if ($cursoTea <= 0) {
-    fwrite(STDERR, "Curso com slug " . SLUG_CURSO . " nao existe.\n");
+    fwrite(STDERR, "Curso com slug " . $slugCurso . " nao existe.\n");
     exit(1);
 }
 
@@ -148,6 +157,7 @@ $vistos = [];
 $viesados = 0;
 $viesadosCurto = 0;
 $maisCurta = 0;
+$maisLonga = 0;
 $porDificuldade = ['facil' => 0, 'media' => 0, 'dificil' => 0];
 
 if (is_array($questoes)) {
@@ -246,6 +256,9 @@ if (is_array($questoes)) {
         if ($corretas === 1 && $tamCorreta <= $menorDistrator) {
             $maisCurta++;
         }
+        if ($corretas === 1 && $tamCorreta >= $maiorDistrator) {
+            $maisLonga++;
+        }
     }
 
     // Vies de comprimento no lote, nas DUAS direcoes. A regra nao impoe posicao:
@@ -273,6 +286,18 @@ if (is_array($questoes)) {
     }
     // Posicao pura, sem margem: mesmo diferencas pequenas, se sistematicas,
     // treinam o aluno numa heuristica que a prova real nao recompensa.
+    // Piso: a correta nunca ser a mais longa tambem e vies (eliminar sempre a
+    // mais longa vira estrategia segura). Aconteceu ao corrigir o vies acima.
+    if ($total >= 8 && $maisLonga === 0) {
+        $erros[] = "a correta nunca e a mais longa das quatro neste lote ({$total} questoes); o acaso e 1 em 4. "
+            . 'Em 2 ou 3 questoes, deixe a correta ser a mais longa (encurte o distrator que passou dela).';
+    }
+    if ($total >= 4 && ($maisLonga / $total) > TETO_MAIS_LONGA_PURA) {
+        $pct = round(100 * $maisLonga / $total);
+        $erros[] = "a correta e a mais longa das quatro em {$maisLonga} de {$total} questoes ({$pct}%), e o acaso "
+            . 'e 25%. Alongue um DISTRATOR (com conteudo plausivel, nao enchimento) nas questoes em que a correta e a '
+            . 'mais longa, ate ficar em no maximo ' . (int) floor(TETO_MAIS_LONGA_PURA * $total) . '. Nunca mexa na correta.';
+    }
     if ($total >= 4 && ($maisCurta / $total) > TETO_POSICAO_PURA) {
         $pct = round(100 * $maisCurta / $total);
         $erros[] = "a correta e a mais curta das quatro em {$maisCurta} de {$total} questoes ({$pct}%), e o acaso "
@@ -289,8 +314,8 @@ if ($erros) {
 }
 
 $resumo = sprintf(
-    '%d questoes (%d faceis, %d medias, %d dificeis); correta perceptivelmente mais longa em %d, mais curta em %d, e a mais curta das quatro em %d',
-    count($questoes), $porDificuldade['facil'], $porDificuldade['media'], $porDificuldade['dificil'], $viesados, $viesadosCurto, $maisCurta
+    '%d questoes (%d faceis, %d medias, %d dificeis); correta perceptivelmente mais longa em %d, mais curta em %d; a mais longa das quatro em %d, a mais curta em %d',
+    count($questoes), $porDificuldade['facil'], $porDificuldade['media'], $porDificuldade['dificil'], $viesados, $viesadosCurto, $maisLonga, $maisCurta
 );
 
 if (isset($opts['dry-run'])) {

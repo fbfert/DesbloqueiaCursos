@@ -10,6 +10,9 @@
  *
  * Valida antes de gravar e recusa o que estiver fora do padrão.
  *
+ * Cursos da coleção "Prepare-se para o estágio": --slug=<slug do curso> (padrão: o
+ * curso 130, TEA). O curso de TDAH usa --slug=estagio-tdah-educacao-infantil-anos-iniciais.
+ *
  * Uso:
  *   php scripts/gravar_aula_tea.php --item=1924 --corpo=/caminho/corpo.html
  *   php scripts/gravar_aula_tea.php --item=1924 --corpo=... --dry-run
@@ -33,14 +36,15 @@ const SLUG_CURSO = 'estagio-autismo-educacao-infantil-anos-iniciais';
 const TEMPLATES = BASE_PATH . '/resources/templates/tea';
 const CORPO_MINIMO = 18000; // bytes; aulas deste curso ficam entre 22 e 40 KB
 
-$opts = getopt('', ['item:', 'corpo:', 'dry-run', 'listar-pendentes']);
+$opts = getopt('', ['item:', 'corpo:', 'dry-run', 'listar-pendentes', 'slug:']);
 $pdo = \App\Core\Database::connection();
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $st = $pdo->prepare('SELECT id FROM cursos_eventos WHERE slug = ? AND deleted_at IS NULL');
-$st->execute([SLUG_CURSO]);
+$slugCurso = isset($opts['slug']) && $opts['slug'] !== '' ? (string) $opts['slug'] : SLUG_CURSO;
+$st->execute([$slugCurso]);
 $cursoTea = (int) $st->fetchColumn();
 if ($cursoTea <= 0) {
-    fwrite(STDERR, "Curso com slug " . SLUG_CURSO . " nao existe. Rode antes scripts/seed_curso_tea_estagio.php.\n");
+    fwrite(STDERR, "Curso com slug " . $slugCurso . " nao existe. Rode antes scripts/seed_curso_tea_estagio.php.\n");
     exit(1);
 }
 

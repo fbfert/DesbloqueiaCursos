@@ -107,3 +107,16 @@ importação e a conferência visual foram feitas na conversa principal.
 - As aulas ficaram perto do piso de 22 KB do briefing, que é o padrão desta coleção e
   menor que o das aulas OAB/PND (45–70 KB). Se o responsável quiser mais densidade, dá
   para regravar com `gravar_aula_tea.php`.
+
+## Adendo (mesmo dia): viés de comprimento e jargão, achados na produção do curso 131
+
+- **A correta era a mais longa em 43 de 90 questões** (acaso: 25%), quase sempre por
+  poucos caracteres, abaixo da margem de 15 que o importador media. Os distratores
+  foram alongados com conteúdo plausível, sem tocar na correta. O banco, ainda sem
+  tentativas, foi retirado e reimportado, e agora fica em **16 de 90**. Um dos lotes
+  chegou a passar para 0 de 36, que é o viés inverso. Por isso o importador ganhou
+  teto de 40% e piso de 1 por lote. As 3 tentativas continuam com 90 questões
+  distintas.
+- A aula 2065 citava a "trava do objetivo", jargão do briefing. O trecho foi trocado
+  pelo princípio por extenso.
+Ver `docs/2026-11-30-curso131-tdah-estagio.md`.

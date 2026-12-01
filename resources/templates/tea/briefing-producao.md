@@ -116,6 +116,9 @@ oferece apoio.
   seções `h3` com explicação de verdade (o porquê, exemplos concretos de EI e/ou AI) e
   componentes → exercícios → `card-resumo`.
 
+- **Nunca cite "trava N" nem o briefing no texto da aula**: escreva o princípio por extenso
+  ("dificuldade não é má vontade"). O cursista não conhece a numeração.
+
 ## Gravação das aulas
 
 ```bash
@@ -143,6 +146,9 @@ por outro meio.
   cada lote, em pelo menos 1 de cada 4 questões escreva um distrator **mais longo** que a
   correta, e em pelo menos 1 de cada 4 um distrator **mais curto**. As alternativas têm
   comprimento parecido e a mesma estrutura gramatical.
+- **A correta é a mais longa das quatro em 2 ou 3 questões por lote de 12**, nem 0 nem mais de 4
+  (o importador reprova os dois extremos). Corrija alongando ou encurtando DISTRATORES, nunca a correta.
+- **Explicação nunca cita alternativa por letra**: refira-se a cada uma pelo conteúdo.
 - `embaralhar_alternativas` está ligado: a ordem gravada não chega ao aluno; não se preocupe com
   posição do gabarito.
 - Validar: `php scripts/importar_questoes_tea.php --arquivo=lote.json --dry-run`. **Não rode
