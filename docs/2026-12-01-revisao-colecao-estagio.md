@@ -7,9 +7,9 @@ sem as conclusões de quem produziu. Depois, agentes de correção aplicaram os 
 
 | Curso | Achados (alta/média/baixa) | Corrigido |
 |---|---|---|
-| 130 Autismo | 79 (2/24/53) | 21 aulas, 18 questões |
-| 131 TDAH | 112 (4/32/76) | 24 aulas, 33 questões (3 aulas pendentes, ver abaixo) |
-| 132 Educação Inclusiva | 111 (5/43/63) | 17 aulas, 29 questões |
+| 130 Autismo | 79 (2/24/53) | 21 aulas, 16 questões |
+| 131 TDAH | 112 (4/32/76) | 24 aulas, 28 questões (3 aulas pendentes, ver abaixo) |
+| 132 Educação Inclusiva | 111 (5/43/63) | 16 aulas, 29 questões |
 | 133 Transtornos | 78 (5/31/42) | 17 aulas, 32 questões |
 
 Nenhum gabarito estava errado e nenhuma trava foi violada de forma séria. O que apareceu:
@@ -24,6 +24,8 @@ Nenhum gabarito estava errado e nenhuma trava foi violada de forma séria. O que
 - **remissões pelo número interno da aula** ("aula 2091") em 131, 132 e 133 — o aluno não vê esses números;
   trocadas pelo título curto;
 - **entidades HTML quebradas** visíveis ("ldquo;") em 2127 e 2130.
+
+Contagens de questões dos quizzes 52–53 conferidas no banco; as demais vêm dos relatórios dos agentes.
 
 Checagens depois das correções: viés de comprimento por bloco (correta mais longa ≤ 40%, mais curta ≤ 25%),
 0 pares de alternativas quase iguais, simulação de 3 tentativas com todas as questões distintas, varredura de
