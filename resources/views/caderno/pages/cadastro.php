@@ -7,19 +7,20 @@
  */
 
 use App\Core\Helpers;
+use App\Services\Google\GoogleConfig;
 
 require BASE_PATH . '/resources/views/caderno/partials/ver-senha.php';
 
 $errors = isset($errors) && is_array($errors) ? $errors : array();
 $success = isset($success) ? $success : null;
 $old = isset($old) && is_array($old) ? $old : array();
-$cadastroAction = isset($cadastroAction) ? (string) $cadastroAction : '/cadastro';
+$cadastroAction = isset($cadastroAction) ? (string) $cadastroAction : '/v2/cadastro';
 $redirectSeguro = isset($redirectSeguro) ? (string) $redirectSeguro : '';
 $loginHref = $authLinks['login'];
 $termosHref = $authLinks['termos'];
 $privacidadeHref = $authLinks['privacidade'];
 $jaLogado = !empty($jaLogado);
-$areaHref = isset($areaHref) ? (string) $areaHref : '/meus-cursos';
+$areaHref = isset($areaHref) ? (string) $areaHref : '/v2/aluno/';
 
 // Valores antigos permitidos (NUNCA senha/confirmação).
 $oldNome = isset($old['nome']) ? (string) $old['nome'] : '';
@@ -36,7 +37,10 @@ $primeiroInvalido = '';
 foreach ($ordemCampos as $campo) {
     if (isset($errors[$campo])) { $primeiroInvalido = $campo; break; }
 }
-$autofocusCampo = $primeiroInvalido !== '' ? $primeiroInvalido : 'nome';
+require_once BASE_PATH . '/resources/views/partials/botao-google.php';
+$googleAtivo = GoogleConfig::siteAtivo();
+// Com o Google no topo, o foco automático no nome rolaria a tela (e abriria o teclado) para baixo dele.
+$autofocusCampo = $primeiroInvalido !== '' ? $primeiroInvalido : ($googleAtivo ? '' : 'nome');
 // Erros que não pertencem a um campo do formulário (ex.: sessão expirada) vão no aviso do topo.
 $errosGerais = array();
 foreach ($errors as $chave => $msg) {
@@ -63,7 +67,9 @@ $msgErro = function ($campo, $erroId) use ($erroDe) {
 ?>
 <div class="auth-cab">
   <h1 class="t2">Criar conta</h1>
+  <?php if (!$googleAtivo): ?>
   <p class="lead">Preencha seus dados para criar sua conta.</p>
+  <?php endif; ?>
 </div>
 
 <?php if ($jaLogado): ?>
@@ -84,6 +90,8 @@ $msgErro = function ($campo, $erroId) use ($erroDe) {
 <?php if (!empty($success)): ?>
 <div class="postit ok auth-aviso" role="status" aria-live="polite"><?= Helpers::e(is_array($success) && !empty($success['message']) ? (string) $success['message'] : (string) $success) ?></div>
 <?php endif; ?>
+
+<?= botao_google(array('origem' => 'v2', 'redirect' => $redirectSeguro, 'termos' => $termosHref, 'privacidade' => $privacidadeHref, 'depois' => 'Preencha seus dados para criar sua conta')) ?>
 
 <form class="auth-form" method="post" action="<?= Helpers::e($cadastroAction) ?>" novalidate>
   <input type="hidden" name="origem" value="v2">

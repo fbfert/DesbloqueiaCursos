@@ -404,7 +404,10 @@ $verificar = function ($grupo, array $rota, array $contexto) use (
     if ($grupo === 'protegida') {
         // Teste de segurança: um 200 aqui significa conteúdo exposto a anônimo.
         $destino = isset($rota['destino']) ? $rota['destino'] : '/login';
-        if (strpos($resposta['url_final'], $destino) === false) {
+        // Em produção a pasta v2/login/ existe (bootstrap do login), e o Apache acrescenta a barra:
+        // /v2/login?redirect=... vira /v2/login/?redirect=..., que é o mesmo login.
+        $urlFinal = str_replace('/v2/login/?', '/v2/login?', $resposta['url_final']);
+        if (strpos($urlFinal, $destino) === false) {
             $falhas[] = "não redirecionou para {$destino} (terminou em {$resposta['url_final']})";
         }
         if ($resposta['status'] !== 200) {
@@ -420,6 +423,29 @@ $verificar = function ($grupo, array $rota, array $contexto) use (
         if ($marcador !== '' && strpos($resposta['corpo'], $marcador) === false) {
             $falhas[] = 'marcador ausente: ' . $marcador;
         }
+    }
+
+    // Rota legada (tema-caderno-unico): o PRIMEIRO salto precisa ter o status e o
+    // destino declarados em 'redireciona' => array(status, trecho do Location).
+    if (isset($rota['redireciona'])) {
+        list($statusSalto, $trechoDestino) = $rota['redireciona'];
+        $primeiro = isset($resposta['cadeia'][0]['status']) ? (int) $resposta['cadeia'][0]['status'] : 0;
+        $segundaUrl = isset($resposta['cadeia'][1]['url']) ? $resposta['cadeia'][1]['url'] : '';
+        if ($primeiro !== (int) $statusSalto) {
+            $falhas[] = "primeiro salto {$primeiro} (esperado {$statusSalto})";
+        }
+        if (strpos($segundaUrl, $trechoDestino) === false) {
+            $falhas[] = "redirecionou para '{$segundaUrl}' (esperado {$trechoDestino})";
+        }
+    }
+
+    // Guarda do visual antigo (tema-caderno-unico): fora do backoffice, nenhuma
+    // página pode sair no layout V1. Ligada por padrão; 'proibe_legado' => false desliga.
+    $caminhoFinal = (string) parse_url($resposta['url_final'], PHP_URL_PATH);
+    $foraDoBackoffice = !preg_match('#^/(admin|professor|revisor)(/|$)#', $caminhoFinal);
+    if ($foraDoBackoffice && (!isset($rota['proibe_legado']) || $rota['proibe_legado'] !== false)
+        && strpos($resposta['corpo'], $rotas['marcador_legado']) !== false) {
+        $falhas[] = 'página no visual antigo (layout V1: ' . $rotas['marcador_legado'] . ')';
     }
 
     // Folhas do tema. 'proibe': trechos que NÃO podem aparecer (ex.: caderno-aluno.*

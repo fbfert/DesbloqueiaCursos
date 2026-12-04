@@ -40,6 +40,20 @@ class AbacatePayService
         return !empty($config['enabled']);
     }
 
+    /**
+     * Para onde o gateway devolve o aluno: o resumo do pedido (desistiu) e a página
+     * de pagamento concluído (pagou), as duas no tema (tema-caderno-unico).
+     *
+     * @return array{0:string,1:string} [returnUrl, completionUrl]
+     */
+    public static function urlsRetorno($pedidoId)
+    {
+        return array(
+            Helpers::url('v2/checkout/resumo?pedido_id=' . (int) $pedidoId),
+            Helpers::url('v2/checkout/sucesso?pedido_id=' . (int) $pedidoId),
+        );
+    }
+
     public function hasApiKey()
     {
         $config = $this->runtimeConfig();
@@ -65,8 +79,7 @@ class AbacatePayService
             return array('ok' => false, 'message' => 'Pedido sem valor para cobrança.');
         }
 
-        $returnUrl = Helpers::url('checkout/resumo?pedido_id=' . $pedidoId);
-        $completionUrl = Helpers::url('checkout/sucesso?pedido_id=' . $pedidoId);
+        list($returnUrl, $completionUrl) = self::urlsRetorno($pedidoId);
         if ($this->isProductionLike() && (!$this->isHttpsUrl($returnUrl) || !$this->isHttpsUrl($completionUrl))) {
             return array('ok' => false, 'message' => 'As URLs de retorno precisam usar HTTPS em produção.');
         }
@@ -452,7 +465,23 @@ class AbacatePayService
                 'raw_payload' => $rawBody,
             ));
 
-            $this->gatewayLogModel->markProcessed($logId, true, null);
+            // O evento já passou pela checagem de duplicidade (existsByEventId) acima.
+            if ($eventType === 'checkout.refunded') {
+                $efeito = $this->pedidoService->registrarReembolsoGateway((int) $pedido['id'], 'AbacatePay', $eventId, $ipAddress, $userAgent);
+            } else {
+                $efeito = $this->pedidoService->registrarContestacaoGateway((int) $pedido['id'], 'AbacatePay', $eventId, $ipAddress, $userAgent);
+            }
+
+            if (empty($efeito['ok'])) {
+                Logger::warning('abacatepay.webhook.efeito_nao_aplicado', array(
+                    'pedido_id' => (int) $pedido['id'],
+                    'event_id' => $eventId,
+                    'event_type' => $eventType,
+                    'message' => isset($efeito['message']) ? $efeito['message'] : null,
+                ));
+            }
+
+            $this->gatewayLogModel->markProcessed($logId, true, empty($efeito['ok']) && isset($efeito['message']) ? $efeito['message'] : null);
 
             Logger::info('abacatepay.webhook.evento_registrado', array(
                 'pedido_id' => (int) $pedido['id'],

@@ -57,6 +57,36 @@ com extensão diferente de `.php` dentro dessas pastas (ex.: `.bak`, `.tmp`,
    preparação para o go-live da V2 — scripts assim já causaram uma exposição
    real de credencial de banco em produção).
 
+## 2.1 Deploy com `scripts/deploy_vps.sh`
+
+Roteiro automatizado dos passos acima, para rodar **na VPS como o usuário do
+domínio** (nunca root). Instruções completas no cabeçalho do script.
+
+```bash
+# na sua máquina, na raiz do repositório
+git -c core.autocrlf=false archive --format=tar.gz --prefix=pacote/ \
+    -o deploy-$(git rev-parse --short HEAD).tar.gz HEAD
+# envie o .tar.gz e scripts/deploy_vps.sh para ~/deploy/ na VPS; lá:
+bash ~/deploy/deploy_vps.sh --pacote ~/deploy/deploy-<commit>.tar.gz --simular
+bash ~/deploy/deploy_vps.sh --pacote ~/deploy/deploy-<commit>.tar.gz \
+     --migracoes "080 081" --url https://desbloqueiacursos.com.br
+```
+
+- Aborta antes de mexer em qualquer coisa se o `.env` não tiver
+  `APP_ENV=production` ou se o lint de algum `.php` do pacote falhar.
+- Backup do código e dump do banco em `~/backups/deploy-<data-hora>/` antes de
+  alterar algo; `--reverter <essa pasta>` restaura o código (o banco, só à mão,
+  com o comando que o script imprime).
+- Migrações só as listadas em `--migracoes`, antes da cópia do código, com
+  `utf8mb4`. Cada deploy e cada migração ficam em `~/deploy-historico.log`; é
+  ali que se descobre, no próximo deploy, o que já foi aplicado.
+- Nunca sobrescreve `.env`, `storage/`, uploads nem `backups/`; não envia
+  `tests/` (onde mora a fixture de teste). Arquivos que saíram do repositório
+  **não** são apagados do servidor.
+- Ao final confere `/`, `/cursos`, `/login`, `/sitemap.xml`, `/v2/catalogo`,
+  que `/admin/dashboard` sem login não dá 200, que `/.env` não abre e os erros
+  novos no log do dia. `--capas` roda `otimizar_capas.php --aplicar`.
+
 ## 3. Variáveis de ambiente relevantes ao V2
 
 - `HOME_VERSION` (`v1` padrão, `v2` para tornar a Home V2 a página inicial).
@@ -72,6 +102,11 @@ com extensão diferente de `.php` dentro dessas pastas (ex.: `.bak`, `.tmp`,
   seção 3.1.
 
 ## 3.1 Tema público (`TEMA_PUBLICO`) e prévia
+
+> **Obsoleto desde a mudança `tema-caderno-unico` (15/10/2026).** O tema caderno é o único
+> visual do site e da área do aluno. `TEMA_PUBLICO`, `HOME_VERSION` e a prévia `?tema=` não têm
+> mais efeito, e as rotas antigas redirecionam ao tema (ver §3.6). O texto abaixo fica como
+> histórico.
 
 Relatório completo: `docs/2026-10-06-tema-caderno.md`.
 
@@ -215,6 +250,56 @@ podem rodar mais de uma vez; faça o backup do banco antes, como sempre):
 
 `sql/033` e `sql/058_pedido_recuperacao_automacao_cron.sql` mudaram só para que
 um banco **novo** monte sem erro; não precisam ser reaplicadas em produção.
+
+## 3.5 Migração do login com Google (`sql/083_login_google.sql`)
+
+Aplique na VPS **antes** de subir o código do login com Google (mudança OpenSpec
+`login-google`): o código novo grava em `usuario_identidades` e
+`certificados_retidos` e conta com `usuarios.cpf` aceitando `NULL`. É aditiva e
+idempotente:
+
+- `ALTER TABLE usuarios MODIFY cpf VARCHAR(14) NULL` — só afrouxa a coluna, não
+  altera dados; o `UNIQUE` do CPF continua valendo;
+- cria `usuario_identidades` (vínculo com o Google) e `certificados_retidos`
+  (certificados aguardando o aluno informar o CPF).
+
+Com o código no ar e sem as chaves `GOOGLE_*` no `.env`, o login com Google fica
+desligado; a retenção de certificados e as correções de CPF vazio já valem.
+Configuração do Google: `docs/2026-10-login-google.md`.
+
+**Rollback:** remover as chaves `GOOGLE_*` desliga o recurso na hora. As tabelas
+novas podem ficar. Voltar `cpf` a `NOT NULL` só é possível se
+`SELECT COUNT(*) FROM usuarios WHERE cpf IS NULL` der `0` — contas criadas pelo
+Google não têm CPF.
+
+## 3.6 Tema caderno único (`tema-caderno-unico`)
+
+Só código, sem migração. Mudança OpenSpec: `openspec/changes/tema-caderno-unico/`.
+
+- **O que muda para quem usa o site:**
+  - toda página do site e da área do aluno sai no tema caderno;
+  - as rotas antigas redirecionam: 301 nas públicas, 302 nas que exigem sessão e no checkout.
+    Valem `/login`, `/cadastro`, `/cursos`, `/meus-cursos`, `/area-curso`,
+    `/aluno/curso/...`, `/checkout/...`, `/certificados/...` e outras (mapa em
+    `app/Support/RotaLegada.php`);
+  - QR codes e e-mails antigos continuam funcionando pelos redirecionamentos.
+- **Login:** todo login passa pelo `/v2/login`. Admin, professor e revisor chegam à própria área,
+  e quem foi barrado numa página volta para ela depois de entrar.
+- **AbacatePay:** cobranças novas devolvem o aluno para `/v2/checkout/resumo` e
+  `/v2/checkout/sucesso`. As cobranças antigas, que voltam para `/checkout/sucesso`, são
+  redirecionadas.
+- **Depois do deploy:**
+  1. rodar o smoke completo (`--modo=todos`). A guarda nova falha se alguma página do escopo vier
+     no layout V1;
+  2. entrar como admin, professor e aluno pelo `/login`;
+  3. fazer um pagamento online de ponta a ponta;
+  4. ler o QR code de um certificado antigo;
+  5. abrir um link de cupom promocional.
+
+  Apagar `TEMA_PUBLICO` e `HOME_VERSION` do `.env` é opcional.
+- **Rollback:** `deploy_vps.sh --reverter <backup>`. Não há dado a desfazer. Os 301 que já foram
+  entregues ficam em cache nos navegadores, mas só levam a páginas `/v2/*`, que continuam
+  existindo.
 
 ## 4. Pós-deploy
 

@@ -4,8 +4,11 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Request;
+use App\Core\Response;
 use App\Core\Session;
+use App\Core\View;
 use App\Services\AuthService;
+use App\Support\LoginDestino;
 use App\Support\SafeRedirect;
 
 class AuthController extends Controller
@@ -71,33 +74,34 @@ class AuthController extends Controller
 
         Session::flash('success', 'Login realizado com sucesso.');
 
-        $retornoV2 = $this->resolveLoginSuccessRedirect($request);
-        if ($retornoV2 !== null) {
-            return $this->redirect($retornoV2);
-        }
-
-        if (isset($result['redirect_to']) && $result['redirect_to'] === '/') {
-            Session::flash('post_login_choice_modal', array('enabled' => true));
-        }
-
-        return $this->redirect(isset($result['redirect_to']) ? $result['redirect_to'] : '/');
+        return $this->redirect(LoginDestino::sucesso(
+            $request->input('origem', ''),
+            $request->input('redirect', ''),
+            isset($result['redirect_to']) ? (string) $result['redirect_to'] : null
+        ));
     }
 
     public function logout(Request $request)
     {
         $this->authService->logout($request->ip(), $request->userAgent());
         Session::start();
-        Session::flash('success', 'Você saiu da sessão.');
+        Session::flash('success', 'Você saiu da sua conta.');
 
-        return $this->redirect('/login');
+        return $this->redirect(\App\Support\V2Nav::LOGIN);
     }
 
+    /** Confirmação de saída no tema (tema-caderno-unico); o formulário envia para /v2/logout. */
     public function logoutConfirm(Request $request)
     {
-        return $this->view('auth/logout', $this->flashData(array(
-            'title' => 'Sair da conta',
+        $nome = trim((string) Session::get('usuario_nome', ''));
+        $partes = $nome !== '' ? preg_split('/\s+/', $nome) : array();
+
+        return new Response(View::render(\App\Support\TemaPublico::view('sair'), array(
+            'pageTitle' => 'Sair da conta — Desbloqueia Cursos',
+            'loggedIn' => true,
+            'usuarioPrimeiroNome' => !empty($partes[0]) ? (string) $partes[0] : '',
             'cancelUrl' => $this->resolveCancelUrl(),
-        )));
+        ), false));
     }
 
     public function showForgotPassword(Request $request)
@@ -109,18 +113,7 @@ class AuthController extends Controller
 
     public function minhaPagina(Request $request)
     {
-        $sessionPerfis = Session::get('usuario_perfis', array());
-        $hasAdminAccess = Session::get('usuario_admin') || Session::get('is_admin') || in_array('admin', $sessionPerfis, true);
-        $hasProfessorAccess = Session::get('usuario_professor') || Session::get('is_professor') || in_array('professor', $sessionPerfis, true);
-
-        if ($hasAdminAccess) {
-            return $this->redirect('/admin/dashboard');
-        }
-        if ($hasProfessorAccess) {
-            return $this->redirect('/professor/dashboard');
-        }
-
-        return $this->redirect('/meus-cursos');
+        return $this->redirect($this->resolveCancelUrl());
     }
 
     public function showAccount(Request $request)
@@ -206,70 +199,12 @@ class AuthController extends Controller
     }
 
     /**
-     * Define para onde voltar quando o login falha.
-     *
-     * Segurança: NÃO aceita URL vinda do usuário. A origem é validada contra uma
-     * lista branca interna que mapeia um token conhecido para um caminho interno
-     * fixo. Sem o token (login original), o comportamento permanece idêntico ao
-     * anterior: retorno para '/login'.
+     * Define para onde voltar quando o login falha (lista branca por origem; ver
+     * App\Support\LoginDestino, compartilhado com o login com Google).
      */
     private function resolveLoginErrorRedirect(Request $request)
     {
-        $origem = trim((string) $request->input('origem', ''));
-
-        // Retorno V2 seguro (Fase 2.13): preserva ?redirect= (validado como
-        // caminho interno /v2/...) para que o reenvio do login mantenha o destino.
-        $retorno = SafeRedirect::v2Path($request->input('redirect', ''));
-        if ($retorno !== null && ($origem === 'v2' || $origem === 'v2_aluno')) {
-            return '/v2/login?redirect=' . rawurlencode($retorno);
-        }
-
-        $permitidos = array(
-            'v2' => '/v2/login',
-            // Veio da Área do Aluno V2: preserva a intenção para o retorno pós-login.
-            'v2_aluno' => '/v2/login?origem=v2_aluno',
-        );
-
-        return isset($permitidos[$origem]) ? $permitidos[$origem] : '/login';
-    }
-
-    /**
-     * Destino seguro APÓS login bem-sucedido, por origem em lista branca.
-     *
-     * Segurança: NÃO aceita URL do usuário. Apenas a flag `origem` é lida e
-     * comparada a tokens fixos. Retorna null quando não há origem V2 aplicável,
-     * preservando integralmente o destino padrão do sistema (legado).
-     *
-     * Prioridade do pós-login V2:
-     *  1) `?redirect=` válido e interno (/v2/...) → destino solicitado (sem tela);
-     *  2) `origem=v2_aluno` (veio da Área do Aluno V2) → `/v2/aluno`;
-     *  3) `origem=v2` (login iniciado direto em /v2/login) sem redirect válido →
-     *     tela V2 de escolha `/v2/pos-login` (nunca `/` nem o modal legado do V1);
-     *  4) demais origens → null (comportamento legado inalterado).
-     */
-    private function resolveLoginSuccessRedirect(Request $request)
-    {
-        $origem = trim((string) $request->input('origem', ''));
-
-        if ($origem !== 'v2' && $origem !== 'v2_aluno') {
-            return null;
-        }
-
-        // (1) Destino V2 original preservado em ?redirect=, aceito SOMENTE quando
-        // validado como caminho interno /v2/... . Nunca aceita URL externa/aberta.
-        $retorno = SafeRedirect::v2Path($request->input('redirect', ''));
-        if ($retorno !== null) {
-            return $retorno;
-        }
-
-        // (2) Fluxo da Área do Aluno V2 já tem destino próprio.
-        if ($origem === 'v2_aluno') {
-            return '/v2/aluno';
-        }
-
-        // (3) Login direto no V2 sem destino: tela V2 de escolha (Minha Área /
-        // Catálogo), mantendo o usuário integralmente no ambiente V2.
-        return '/v2/pos-login';
+        return LoginDestino::erro($request->input('origem', ''), $request->input('redirect', ''));
     }
 
     /**
@@ -310,21 +245,12 @@ class AuthController extends Controller
         ));
     }
 
+    /** Área do perfil pelas permissões, a mesma regra do destino depois do login. */
     private function resolveCancelUrl()
     {
-        $sessionPerfis = Session::get('usuario_perfis', array());
-        $hasAdminAccess = Session::get('usuario_admin') || Session::get('is_admin') || in_array('admin', $sessionPerfis, true);
-        $hasProfessorAccess = Session::get('usuario_professor') || Session::get('is_professor') || in_array('professor', $sessionPerfis, true);
+        $area = $this->authService->resolveLoginRedirect((int) Session::get('usuario_id'));
 
-        if ($hasAdminAccess) {
-            return '/admin';
-        }
-
-        if ($hasProfessorAccess) {
-            return '/professor/dashboard';
-        }
-
-        return '/aluno/meus-cursos';
+        return $area !== '/' ? $area : \App\Support\V2Nav::ALUNO;
     }
 }
 
