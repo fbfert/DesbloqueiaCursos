@@ -11,7 +11,7 @@ Spec: `docs/superpowers/specs/2026-12-14-curso-regulamentos-anpd-concursos-desig
 - **Situação:** rascunho, sem preço. Capa: `/assets/uploads/thumbnails/thumb-20261214180822-36e264282963.webp`
   (layout das capas 134–136, com escudo e cadeado).
 - **Carga:** 30 h/a = 6 módulos (4+4+5+5+6+4 h/a) + 2 h/a de avaliação.
-- **Quiz final:** quiz 65 (item 2247), 30 por tentativa em 3 blocos de 10, banco de 90 (30/30/30, 6/18/6 por
+- **Quiz final:** quiz 65 (item 2247, publicado em 14/12/2026), 30 por tentativa em 3 blocos de 10, banco de 90 (30/30/30, 6/18/6 por
   dificuldade), 70%, obrigatório.
 
 | Módulo | Aulas (obrigatórias) | Lei seca (complementar) | Bloco do quiz |
@@ -95,6 +95,6 @@ citava monitoramento, que é tema da 2229); banco, seed, briefing, corpo e remis
 
 ## Pendências antes de publicar
 
-Preço, ativação da categoria Concursos, publicar o item do quiz (2247, em rascunho como o do curso 136) e conferir o edital do concurso da ANPD (previsto para até 24/12/2026, banca
+Preço, ativação da categoria Concursos e conferir o edital do concurso da ANPD (previsto para até 24/12/2026, banca
 Cebraspe, segundo sites de cursos preparatórios): o conteúdo programático pode pedir temas fora dos regulamentos
 (LGPD, que está no curso 134, e outras matérias). Depois das primeiras turmas: `scripts/calibrar_questoes_quiz.php --quiz=65`.
