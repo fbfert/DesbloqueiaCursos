@@ -20,7 +20,9 @@ Formato do JSON:
         "incidencia": "alta|media|baixa",
         "nota": "comentário curto: o que cai e como",
         "pegadinha": "opcional: a troca que a banca faz",
-        "aula": "título da aula que explica (opcional)"}
+        "aula": "título da aula que explica (opcional)"},
+       {"fonte": "res04", "trecho": {"de": "início exato da 1ª linha", "ate": "início exato da última linha"},
+        "rotulo": "Resolução CD/ANPD 4/2023, Apêndice I, Tabela 1", ...}   # texto sem número de artigo
      ]}
   ],
   "exercicios": [ {"tipo": "ce", "assertiva": "...", "gabarito": "Certo|Errado", "comentario": "..."} ],
@@ -57,8 +59,18 @@ FONTES = {
     'lc123': ('lc-123-2006-arts42a49.txt', 'Lei Complementar 123/2006'),
     'cp': ('cp-arts337E-337P.txt', 'Código Penal'),
     'cflic': ('cf-1988-arts22-37-173.txt', 'Constituição Federal'),
+    # curso 137 (Regulamentos da ANPD): use "fontes_dir": ".../concursos/anpd/fontes"; vale também
+    # lgpd, res01, res02, res04, res15, res18, res19 e res32 (mesmos nomes de arquivo)
+    'res05': ('res-cd-anpd-05-2023.txt', 'Resolução CD/ANPD 5/2023'),
+    'res10': ('res-cd-anpd-10-2023.txt', 'Resolução CD/ANPD 10/2023'),
+    'res23': ('res-cd-anpd-23-2024.txt', 'Resolução CD/ANPD 23/2024'),
+    'res30': ('res-cd-anpd-30-2025.txt', 'Resolução CD/ANPD 30/2025'),
+    'res31': ('res-cd-anpd-31-2025.txt', 'Resolução CD/ANPD 31/2025'),
+    'enun01': ('enunciado-cd-anpd-01-2023.txt', 'Enunciado CD/ANPD 1/2023'),
+    'l13848': ('lei-13848-2019-vigente.txt', 'Lei 13.848/2019'),
+    'l10871': ('lei-10871-2004-arts1a4.txt', 'Lei 10.871/2004'),
 }
-PRIMEIRA_OCORRENCIA = {'l14133'}
+PRIMEIRA_OCORRENCIA = {'l14133', 'l13848'}
 SELO = {'alta': ('selo vermelho', 'Incidência alta'), 'media': ('selo', 'Incidência média'),
         'baixa': ('selo verde', 'Incidência baixa')}
 ICONE_LIVRO = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" '
@@ -80,6 +92,15 @@ def linhas_fonte(chave, pasta):
         erro(f'fonte desconhecida: {chave}')
     if chave not in _cache:
         txt = open(os.path.join(pasta, FONTES[chave][0]), encoding='utf-8').read()
+        if chave.startswith('res'):
+            # resoluções da ANPD têm rubricas em linha própria antes do artigo ("Termo de ajustamento de conduta",
+            # "Efeito suspensivo"): não são texto do dispositivo anterior, então saem antes de juntar as linhas
+            ls0 = txt.split('\n')
+            prox = lambda i: next((x.strip() for x in ls0[i + 1:] if x.strip()), '')
+            txt = '\n'.join(l for i, l in enumerate(ls0)
+                             if not (l.strip() and len(l.strip()) < 120 and not re.search(r'[.;:,)”"]$', l.strip())
+                                     and not re.match(r'(Art\.|§|Parágrafo|[IVXLC]+ ?[-–]|[a-z]\)|CAPÍTULO|(?:SUB)?SEÇÃO|(?:Sub)?[Ss]eção|TÍTULO|ANEXO|APÊNDICE|CLÁUSULA|\[|Tabela)', l.strip())
+                                     and re.match(r'Art\. ?\d', prox(i))))
         txt = re.sub(r'[ \t]+', ' ', txt)
         # o CDC e outras leis antigas escrevem o ordinal com o sinal de grau ("§ 2°"): uniformiza para "º"
         txt = re.sub(r'(\d)°', '\\1º', txt)
@@ -89,7 +110,7 @@ def linhas_fonte(chave, pasta):
         txt = re.sub(r'\s+', ' ', txt)
         # Art./CAPÍTULO/Seção/TÍTULO sempre abrem linha; §, incisos, alíneas e parágrafo único só depois de
         # fim de frase (. ; : ou nota entre parênteses), para não partir remissões como "no § 4º deste artigo"
-        txt = re.sub(r' (?=(Art\. ?\d|CAPÍTULO|(?:Sub)?[Ss]eção [IVXLC]|TÍTULO))', '\n', txt)
+        txt = re.sub(r' (?=(Art\. ?\d|CAPÍTULO|(?:Sub)?[Ss]eção [IVXLC]|SUBSEÇÃO [IVXLC]|SEÇÃO [IVXLC]|TÍTULO|ANEXO\b|APÊNDICE\b|CLÁUSULA \d))', '\n', txt)
         txt = re.sub(r'(?:(?<=[.;:)])|(?<=; e)|(?<=; ou)|(?<=VETADO\)\.)|(?<=Vigência)|(?<=Promulgação)|(?<=Regulamento)|(?<=efeitos)|(?<=efeito)|(?<= de \d{4})) (?=(§ ?\d|Parágrafo único|[IVXLC]+(-[A-Z])? ?[-–] |[a-z]\) ))', '\n', txt)
         _cache[chave] = [l.strip() for l in txt.split('\n') if l.strip()]
     return _cache[chave]
@@ -114,11 +135,14 @@ def artigo(chave, num, pasta):
     i = ini[0]
     out = [ls[i]]
     for l in ls[i + 1:]:
-        if re.match(r'^(Art\. ?\d|CAPÍTULO|(?:Sub)?[Ss]eção [IVXLC]|TÍTULO)', l):
+        # anexos, apêndices e cláusulas de resolução não são parte do último artigo
+        if re.match(r'^(Art\. ?\d|CAPÍTULO|(?:Sub)?[Ss]eção [IVXLC]|SUBSEÇÃO [IVXLC]|SEÇÃO [IVXLC]|TÍTULO|ANEXO\b|APÊNDICE\b|CLÁUSULA \d)', l):
             break
         out.append(l)
     # a última linha da lei carrega o fecho (local, data e assinaturas): corta
     out = [re.split(r' Brasília,? ', l)[0] for l in out]
+    # resoluções: a assinatura ("NOME EM MAIÚSCULAS Diretor-Presidente") fecha o último artigo
+    out = [re.sub(r'\s+[A-ZÀ-ÚÇ]{2,}(?: [A-ZÀ-ÚÇ]{2,}){2,}\s+Diretor(?:a)?-Presidente.*$', '', l) for l in out]
     # rótulos de link do Planalto que viraram texto: "(Vigência)" e "... de 2019) Vigência"
     out = [re.sub(r'\s*\(Vigência\)|(?<=[.;:)])\s*Vigência\b', '', l).strip() for l in out]
     # veto derrubado: o Planalto marca "(Promulgação partes vetadas)" e fecha a transcrição com aspas sem abertura
@@ -133,6 +157,22 @@ def artigo(chave, num, pasta):
     # rótulos de link do Planalto sem parênteses no fim da linha: "... Regulamento", "... Regulamento Vigência"
     out = [re.sub(r'(?<=[.;:)])\s+Regulamento(\s+Vigência)?$', '', l) for l in out]
     return out
+
+
+def trecho(chave, de, ate, pasta):
+    """Linhas literais do arquivo de fonte (sem renormalizar), da linha que começa com `de` até a que
+    começa com `ate`. Serve para o que não tem número de artigo: enunciado, anexo, apêndice, tabela."""
+    if chave not in FONTES:
+        erro(f'fonte desconhecida: {chave}')
+    ls = [re.sub(r'[ \t]+', ' ', l).strip() for l in open(os.path.join(pasta, FONTES[chave][0]), encoding='utf-8')]
+    ls = [l for l in ls if l and not l.startswith('[Nota do curso')]
+    ini = [i for i, l in enumerate(ls) if l.startswith(de)]
+    if len(ini) != 1:
+        erro(f'{chave}: trecho "{de[:50]}" encontrado {len(ini)} vezes (precisa ser 1)')
+    fim = [i for i in range(ini[0], len(ls)) if ls[i].startswith(ate or de)]
+    if not fim:
+        erro(f'{chave}: fim do trecho "{(ate or de)[:50]}" não encontrado depois do início')
+    return ls[ini[0]:fim[0] + 1]
 
 
 def chave_linha(l):
@@ -226,19 +266,27 @@ def main():
     for s in espec['secoes']:
         p.append(f'<h3><span class="h-icone">{ICONE_SECAO}</span>{e(s["titulo"])}</h3>')
         for a in s['artigos']:
-            ls = selecionar(artigo(a['fonte'], str(a['artigo']), pasta), a.get('linhas'))
+            if 'trecho' in a:
+                if not a.get('rotulo'):
+                    erro('trecho sem "rotulo" (ex.: "Resolução CD/ANPD 4/2023, Apêndice I, Tabela 1")')
+                ls = trecho(a['fonte'], a['trecho']['de'], a['trecho'].get('ate'), pasta)
+            else:
+                ls = selecionar(artigo(a['fonte'], str(a['artigo']), pasta), a.get('linhas'))
             corpo = [e(l) for l in ls]
             for d in a.get('destaques', []):
                 de = e(d)
                 hits = [i for i, l in enumerate(corpo) if de in l]
                 if not hits:
-                    erro(f'destaque não encontrado no art. {a["artigo"]} ({a["fonte"]}): "{d}"')
+                    erro(f'destaque não encontrado em {a.get("artigo") or a.get("rotulo")} ({a["fonte"]}): "{d}"')
                 corpo[hits[0]] = corpo[hits[0]].replace(de, f'<mark>{de}</mark>', 1)
                 total_destaques += 1
-            omitidas = '' if not a.get('linhas') else ' (trechos selecionados)'
-            num = str(a['artigo'])
-            num = num + 'º' if num.isdigit() and int(num) < 10 else num
-            cite = f'{FONTES[a["fonte"]][1]}, art. {num}{omitidas}'
+            if 'trecho' in a:
+                cite = a['rotulo']
+            else:
+                omitidas = '' if not a.get('linhas') else ' (trechos selecionados)'
+                num = str(a['artigo'])
+                num = num + 'º' if num.isdigit() and int(num) < 10 else num
+                cite = f'{FONTES[a["fonte"]][1]}, art. {num}{omitidas}'
             p.append('<div class="lei">' + ''.join(f'<p>{l}</p>' for l in corpo) + f'<cite>{e(cite)}</cite></div>')
             inc = a.get('incidencia')
             nota = []

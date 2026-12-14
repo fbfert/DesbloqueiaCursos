@@ -1,0 +1,63 @@
+{
+  "nome": "curso-137-regulamentos-anpd",
+  "curso_id": 137,
+  "pasta_fontes": "fontes",
+  "fontes": [
+    {
+      "tipo": "lista_anpd",
+      "rotulo": "Regulamentações da ANPD (resoluções do Conselho Diretor) — atenção à revisão da Res. 1/2021 e da Res. 4/2023",
+      "url": "https://www.gov.br/anpd/pt-br/acesso-a-informacao/institucional/atos-normativos/regulamentacoes_anpd",
+      "ja_usadas": [
+        1,
+        2,
+        4,
+        5,
+        10,
+        15,
+        18,
+        19,
+        23,
+        30,
+        31,
+        32
+      ],
+      "ignorar": [
+        3,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        16,
+        17,
+        20,
+        21,
+        22,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        33,
+        34,
+        35
+      ]
+    },
+    {
+      "tipo": "lei",
+      "rotulo": "LGPD (Lei 13.709/2018, texto compilado) — arts. 55-A a 55-M",
+      "url": "http://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
+      "arquivo": "lei-13709-lgpd-vigente.txt"
+    },
+    {
+      "tipo": "lei",
+      "rotulo": "Lei 13.848/2019 (Lei das Agências Reguladoras)",
+      "url": "http://www.planalto.gov.br/ccivil_03/_ato2019-2022/2019/lei/L13848.htm",
+      "arquivo": "lei-13848-2019-vigente.txt"
+    }
+  ]
+}
