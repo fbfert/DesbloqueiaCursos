@@ -63,7 +63,7 @@ $modulos = [
         'ha' => 4,
         'aulas' => [
             'O Regulamento de Fiscalização: definições, deveres dos agentes regulados e regras processuais (Res. CD/ANPD nº 1/2021)',
-            'Monitoramento, orientação e atuação preventiva',
+            'Orientação, atuação preventiva e requerimentos',
             'Ciclo de monitoramento e mapa de temas prioritários (Res. CD/ANPD nº 10/2023 e nº 30/2025)',
             'Revisão do módulo 2: questões comentadas no estilo de banca',
         ],

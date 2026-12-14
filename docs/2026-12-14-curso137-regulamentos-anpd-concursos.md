@@ -87,8 +87,11 @@ fbfert@gmail.com só quando muda. Estado em `storage/app/monitor-fontes/curso-13
   curta): 6/5, 8/4, 7/5. Importadas 30/30/30, cada uma com 4 alternativas e 1 correta.
 
 ### Não tratado (baixo)
-- O título do item 2228 cita "monitoramento", que é tema da aula 2229.
-- Anotações "(Redação dada...)" e "(Incluído...)" seguem na lei seca, como nos cursos 134–136.
+- Anotações "(Redação dada...)" e "(Incluído...)" seguem na lei seca, como nos cursos 134–136: aqui elas mostram o
+  que a Lei 15.352/2026 mudou, que é matéria do curso.
+
+Correção posterior: o item 2228 passou a se chamar "Orientação, atuação preventiva e requerimentos" (o título antigo
+citava monitoramento, que é tema da 2229); banco, seed, briefing, corpo e remissões da lei seca 2249 atualizados.
 
 ## Pendências antes de publicar
 

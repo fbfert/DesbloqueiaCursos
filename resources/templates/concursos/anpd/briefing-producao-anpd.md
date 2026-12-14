@@ -297,7 +297,7 @@ inventado.
 | 2226 | Revisão do módulo 1: questões comentadas no estilo de banca |
 | 2248 | Lei seca anotada do módulo 1: a ANPD, o processo normativo e o Enunciado nº 1/2023 (LGPD, Lei nº 13.848/2019 e Resoluções nº 5/2023 e nº 31/2025) |
 | 2227 | O Regulamento de Fiscalização: definições, deveres dos agentes regulados e regras processuais (Res. CD/ANPD nº 1/2021) |
-| 2228 | Monitoramento, orientação e atuação preventiva |
+| 2228 | Orientação, atuação preventiva e requerimentos |
 | 2229 | Ciclo de monitoramento e mapa de temas prioritários (Res. CD/ANPD nº 10/2023 e nº 30/2025) |
 | 2230 | Revisão do módulo 2: questões comentadas no estilo de banca |
 | 2249 | Lei seca anotada do módulo 2: fiscalização (Resolução CD/ANPD nº 1/2021, arts. 1º a 36, e Resolução CD/ANPD nº 30/2025) |
