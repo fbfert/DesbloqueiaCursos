@@ -1,0 +1,31 @@
+{
+  "nome": "curso-136-lei-14133",
+  "curso_id": 136,
+  "pasta_fontes": "fontes",
+  "fontes": [
+    {
+      "tipo": "lei",
+      "rotulo": "Lei 14.133/2021 (Licitações e Contratos Administrativos)",
+      "url": "http://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm",
+      "arquivo": "lei-14133-2021-vigente.txt"
+    },
+    {
+      "tipo": "lei",
+      "rotulo": "Decreto 12.807/2025 (valores atualizados para 2026)",
+      "url": "http://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/D12807.htm",
+      "arquivo": "dec-12807-2025-valores-2026.txt"
+    },
+    {
+      "tipo": "lei",
+      "rotulo": "Decreto 11.246/2022 (agentes de contratação, gestor e fiscal, âmbito federal)",
+      "url": "http://www.planalto.gov.br/ccivil_03/_ato2019-2022/2022/decreto/D11246.htm",
+      "arquivo": "dec-11246-2022.txt"
+    },
+    {
+      "tipo": "lei",
+      "rotulo": "Decreto 11.462/2023 (sistema de registro de preços, âmbito federal)",
+      "url": "http://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/decreto/D11462.htm",
+      "arquivo": "dec-11462-2023.txt"
+    }
+  ]
+}
