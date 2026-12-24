@@ -8,7 +8,7 @@
  *   - depois de salvar ou excluir, os totais da apuração refletem os rateios ativos;
  *   - a soma dos percentuais continua limitada ao teto (75%).
  *
- * Banco: migrations até a 084. Roda em transação revertida.
+ * Banco: migrations até a 085 (084 para a primeira parte). Roda em transação revertida.
  *   docker exec desbloqueia-app-1 php tests/Unit/financeiro_rateio.php
  */
 
@@ -122,5 +122,75 @@ it('com repasses gerados, salvar e excluir são recusados', function () use ($se
     expect($x['message'])->toBe('Os repasses desta apuração já foram gerados. O rateio não pode mais ser alterado.');
     expect((float) rat_apuracao($pdo, $apuracaoId)['valor_rateio_total'])->toBe(750.0);
 });
+
+describe('Base do rateio líquida de taxas (financeiro-gerencial-base, D6)');
+
+$temFinanceiroGerencial = true;
+try {
+    $pdo->query('SELECT rateio_descontar_taxas FROM configuracoes_financeiras LIMIT 1');
+} catch (Throwable $e) {
+    $temFinanceiroGerencial = false;
+    echo "    (pulado: precisa da migration 085)\n";
+}
+
+if ($temFinanceiroGerencial) {
+    $pdo->exec("INSERT INTO fin_taxas_meio (meio, percentual, valor_fixo, vigente_desde, created_at) VALUES ('abacatepay_pix', 0.99, 0, '2035-01-01', NOW())");
+
+    /** Pedido de R$ 300,00 confirmado pelo AbacatePay PIX na data. */
+    $ratPedido = function ($aprovadoEm) use ($pdo, $cursoId) {
+        $pdo->prepare("INSERT INTO pedidos (codigo, status, aprovado_em, payment_gateway, payment_provider_method, subtotal, total, created_at, updated_at)
+                       VALUES (:c, 'pago', :a, 'abacatepay', 'PIX', 300, 300, :a2, :a3)")
+            ->execute(array('c' => 'TRAT' . bin2hex(random_bytes(4)), 'a' => $aprovadoEm, 'a2' => $aprovadoEm, 'a3' => $aprovadoEm));
+        $pedidoId = (int) $pdo->lastInsertId();
+        $pdo->prepare("INSERT INTO pedido_itens (pedido_id, curso_evento_id, quantidade, valor_unitario, valor_total, created_at) VALUES (:p, :c, 1, 300, 300, NOW())")
+            ->execute(array('p' => $pedidoId, 'c' => $cursoId));
+
+        return $pedidoId;
+    };
+    $ratBase = function ($competencia) use ($service, $cursoId) {
+        $r = $service->calcularBasesDaCompetencia($competencia);
+        if (empty($r['ok'])) {
+            return $r;
+        }
+        foreach ($r['grupos'] as $g) {
+            if ((int) $g['curso_evento_id'] === $cursoId) {
+                return round($g['base_liquida'], 2);
+            }
+        }
+
+        return null;
+    };
+    $ratConfig = function ($ligada, $desde) use ($pdo) {
+        $pdo->prepare('UPDATE configuracoes_financeiras SET rateio_descontar_taxas = :l, rateio_descontar_taxas_desde = :d WHERE deleted_at IS NULL')
+            ->execute(array('l' => $ligada ? 1 : 0, 'd' => $desde));
+    };
+
+    $pedidoDez = $ratPedido('2035-12-10 10:00:00');
+    $ratPedido('2035-11-10 10:00:00');
+    (new \App\Services\LancamentoAutomaticoService())->sincronizarPedido($pedidoDez);
+
+    it('opção desligada: a base é o valor confirmado, sem descontar taxas', function () use ($ratBase, $ratConfig) {
+        $ratConfig(false, null);
+        expect($ratBase('2035-12'))->toBe(300.0);
+    });
+
+    it('opção ligada a partir de 2035-12: item de R$ 300,00 com taxa de R$ 2,97 tem base R$ 297,03', function () use ($ratBase, $ratConfig) {
+        $ratConfig(true, '2035-12');
+        expect($ratBase('2035-12'))->toBe(297.03);
+    });
+
+    it('competência anterior à inicial continua com o valor confirmado', function () use ($ratBase, $ratConfig) {
+        $ratConfig(true, '2035-12');
+        expect($ratBase('2035-11'))->toBe(300.0);
+    });
+
+    it('opção ligada recusa apurar com pedido da competência sem lançamento', function () use ($ratBase, $ratConfig, $ratPedido) {
+        $ratConfig(true, '2035-12');
+        $ratPedido('2035-12-20 10:00:00');
+        $r = $ratBase('2035-12');
+        expect(is_array($r) && $r['ok'] === false)->toBeTrue();
+        expect($r['message'])->toContain('Sincronizar');
+    });
+}
 
 testes_resumo();

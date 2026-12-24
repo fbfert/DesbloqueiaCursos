@@ -262,6 +262,9 @@ class ComprovantePixService
 
             $pdo->commit();
 
+            // Financeiro gerencial: receita e taxa da venda (nunca lança; falha só vai para o log).
+            LancamentoAutomaticoService::sincronizarPedidoComSeguranca((int) $pedido['id']);
+
             // Push para o app do aluno (nunca lança; falha só vai para o log).
             (new PushEventosService())->pedidoAprovado((int) $pedido['id']);
 

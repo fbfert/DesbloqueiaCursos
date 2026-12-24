@@ -127,6 +127,42 @@ $categoriasOptions = isset($financeiroOptions['categorias']) && is_array($financ
     <?php require BASE_PATH . '/resources/views/auth/_errors.php'; ?>
     <?php require BASE_PATH . '/resources/views/auth/_success.php'; ?>
 
+    <?php $gerencial = isset($gerencial) && is_array($gerencial) ? $gerencial : array('contas' => array(), 'pendentes' => null); ?>
+    <section class="admin-section">
+        <div class="admin-section__header">
+            <h2 class="admin-section__title">Contas e lançamentos</h2>
+        </div>
+        <?php if (!empty($gerencial['pendentes']) && (int) $gerencial['pendentes']['quantidade'] > 0): ?>
+            <div class="status-card">
+                <strong><?php echo (int) $gerencial['pendentes']['quantidade']; ?>
+                    <?php echo (int) $gerencial['pendentes']['quantidade'] === 1 ? 'pedido confirmado sem lançamento' : 'pedidos confirmados sem lançamento'; ?></strong>
+                <p>
+                    <?php echo empty($gerencial['pendentes']['desde'])
+                        ? 'Nenhuma venda foi lançada ainda no financeiro gerencial. Importe as vendas a partir da data combinada com o contador.'
+                        : 'Pedidos confirmados (ou reembolsados) desde ' . $e(date('d/m/Y', strtotime($gerencial['pendentes']['desde']))) . ' que ainda não têm receita, taxa ou estorno lançados.'; ?>
+                </p>
+                <div class="cta-group">
+                    <?php if (empty($gerencial['pendentes']['desde'])): ?>
+                        <a class="button-link button-link--primary" href="/admin/financeiro/importar-vendas">Importar vendas antigas</a>
+                    <?php else: ?>
+                        <a class="button-link button-link--primary" href="/admin/financeiro/importar-vendas?modo=pendentes">Sincronizar</a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endif; ?>
+        <div class="quick-actions quick-actions--dashboard">
+            <?php foreach ($gerencial['contas'] as $contaFin): ?>
+                <a class="card-link admin-shortcut" href="/admin/financeiro/lancamentos?conta_id=<?php echo (int) $contaFin['id']; ?>">
+                    <span><?php echo $e($contaFin['nome']); ?></span>
+                    <small>Saldo atual: R$ <?php echo number_format((float) $contaFin['saldo_atual'], 2, ',', '.'); ?></small>
+                </a>
+            <?php endforeach; ?>
+            <a class="card-link admin-shortcut" href="/admin/financeiro/lancamentos/criar?tipo=despesa"><span>Lançar despesa</span><small>Conta paga, com anexo</small></a>
+            <a class="card-link admin-shortcut" href="/admin/financeiro/lancamentos"><span>Lançamentos</span><small>Receitas, despesas e resultado do mês</small></a>
+            <a class="card-link admin-shortcut" href="/admin/financeiro/exportar-contador"><span>Exportar para o contador</span><small>CSV mensal com código contábil</small></a>
+        </div>
+    </section>
+
     <?php $pendenciasEstorno = isset($pendencias_estorno) && is_array($pendencias_estorno) ? $pendencias_estorno : array(); ?>
     <?php if (!empty($pendenciasEstorno)): ?>
     <section class="admin-section">

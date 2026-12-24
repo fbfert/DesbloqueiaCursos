@@ -103,39 +103,12 @@ class RateioService
 
         $dateInicio = $competencia . '-01';
         $dateFim = date('Y-m-t', strtotime($dateInicio));
-        $orders = $this->carregarPedidosFechados($dateInicio, $dateFim);
 
-        $grupos = array();
-        foreach ($orders as $pedido) {
-            $basePedido = max(0, (float) (isset($pedido['total']) ? $pedido['total'] : 0));
-            $subtotalPedido = max(0, (float) (isset($pedido['subtotal']) ? $pedido['subtotal'] : 0));
-            $descontoPedido = max(0, (float) (isset($pedido['desconto_total']) ? $pedido['desconto_total'] : 0));
-            $baseProporcional = $basePedido;
-
-            foreach ($pedido['itens'] as $item) {
-                $chave = (int) $item['curso_evento_id'] . ':' . (int) ($item['turma_id'] ?: 0);
-                if (!isset($grupos[$chave])) {
-                    $grupos[$chave] = array(
-                        'curso_evento_id' => (int) $item['curso_evento_id'],
-                        'turma_id' => !empty($item['turma_id']) ? (int) $item['turma_id'] : null,
-                        'base_bruta' => 0.00,
-                        'desconto_cupons' => 0.00,
-                        'base_liquida' => 0.00,
-                        'pedidos' => array(),
-                    );
-                }
-
-                $itensTotal = $subtotalPedido > 0 ? (float) $item['valor_total'] : (float) $item['valor_total'];
-                $participacao = $subtotalPedido > 0 ? ($itensTotal / $subtotalPedido) : 1;
-                $baseItemLiquida = round($baseProporcional * $participacao, 2);
-                $descontoItem = max(0, round($itensTotal - $baseItemLiquida, 2));
-
-                $grupos[$chave]['base_bruta'] += (float) $item['valor_total'];
-                $grupos[$chave]['desconto_cupons'] += $descontoItem;
-                $grupos[$chave]['base_liquida'] += $baseItemLiquida;
-                $grupos[$chave]['pedidos'][$pedido['id']] = true;
-            }
+        $bases = $this->calcularBasesDaCompetencia($competencia);
+        if (empty($bases['ok'])) {
+            return $bases;
         }
+        $grupos = $bases['grupos'];
 
         if (empty($grupos)) {
             return array('ok' => false, 'message' => 'Nenhum pedido fechado encontrado na competência informada.');
@@ -147,7 +120,6 @@ class RateioService
         if ($percentualMaximo <= 0) {
             $percentualMaximo = 75.00;
         }
-
         foreach ($grupos as $grupo) {
             $professores = $this->carregarProfessoresDoContexto($grupo['curso_evento_id'], $grupo['turma_id']);
             if (empty($professores)) {
@@ -801,6 +773,86 @@ class RateioService
         }
 
         return $normalizados;
+    }
+
+    /**
+     * Bases da competência por curso/turma (sem gravar nada). Com a opção "descontar taxas dos
+     * meios de pagamento no rateio" ativa para a competência (D6), a base de cada item é a receita
+     * lançada menos a taxa lançada, e todos os pedidos confirmados precisam estar sincronizados.
+     */
+    public function calcularBasesDaCompetencia($competencia)
+    {
+        $dateInicio = $competencia . '-01';
+        $dateFim = date('Y-m-t', strtotime($dateInicio));
+        $orders = $this->carregarPedidosFechados($dateInicio, $dateFim);
+
+        $lancamentoAutomatico = null;
+        if ($this->descontaTaxasNaCompetencia($competencia)) {
+            $lancamentoAutomatico = new LancamentoAutomaticoService();
+            $naoSincronizados = $lancamentoAutomatico->contarNaoSincronizadosNaCompetencia($dateInicio, $dateFim);
+            if ($naoSincronizados > 0) {
+                return array(
+                    'ok' => false,
+                    'message' => 'A apuração desconta as taxas dos meios de pagamento, mas ' . $naoSincronizados
+                        . ($naoSincronizados === 1 ? ' pedido confirmado desta competência ainda não tem' : ' pedidos confirmados desta competência ainda não têm')
+                        . ' lançamento. Use "Sincronizar" no painel financeiro (/admin/financeiro) e apure de novo.',
+                );
+            }
+        }
+
+        $grupos = array();
+        foreach ($orders as $pedido) {
+            $basePedido = max(0, (float) (isset($pedido['total']) ? $pedido['total'] : 0));
+            $subtotalPedido = max(0, (float) (isset($pedido['subtotal']) ? $pedido['subtotal'] : 0));
+            $descontoPedido = max(0, (float) (isset($pedido['desconto_total']) ? $pedido['desconto_total'] : 0));
+            $baseProporcional = $basePedido;
+
+            foreach ($pedido['itens'] as $item) {
+                $chave = (int) $item['curso_evento_id'] . ':' . (int) ($item['turma_id'] ?: 0);
+                if (!isset($grupos[$chave])) {
+                    $grupos[$chave] = array(
+                        'curso_evento_id' => (int) $item['curso_evento_id'],
+                        'turma_id' => !empty($item['turma_id']) ? (int) $item['turma_id'] : null,
+                        'base_bruta' => 0.00,
+                        'desconto_cupons' => 0.00,
+                        'base_liquida' => 0.00,
+                        'pedidos' => array(),
+                    );
+                }
+
+                $itensTotal = $subtotalPedido > 0 ? (float) $item['valor_total'] : (float) $item['valor_total'];
+                $participacao = $subtotalPedido > 0 ? ($itensTotal / $subtotalPedido) : 1;
+                $baseItemLiquida = round($baseProporcional * $participacao, 2);
+                $descontoItem = max(0, round($itensTotal - $baseItemLiquida, 2));
+                if ($lancamentoAutomatico !== null) {
+                    $baseLancada = $lancamentoAutomatico->baseLiquidaDeTaxas((int) $pedido['id'], (int) $item['pedido_item_id']);
+                    if ($baseLancada !== null) {
+                        $baseItemLiquida = max(0, $baseLancada);
+                    }
+                }
+
+                $grupos[$chave]['base_bruta'] += (float) $item['valor_total'];
+                $grupos[$chave]['desconto_cupons'] += $descontoItem;
+                $grupos[$chave]['base_liquida'] += $baseItemLiquida;
+                $grupos[$chave]['pedidos'][$pedido['id']] = true;
+            }
+        }
+
+        return array('ok' => true, 'grupos' => $grupos, 'desconta_taxas' => $lancamentoAutomatico !== null);
+    }
+
+    /**
+     * A opção "descontar taxas dos meios de pagamento no rateio" vale para a competência?
+     * Desligada por padrão; competências anteriores à inicial continuam com a base confirmada.
+     */
+    private function descontaTaxasNaCompetencia($competencia)
+    {
+        $config = $this->configuracaoGlobalService->financeiro();
+        if (empty($config['rateio_descontar_taxas']) || empty($config['rateio_descontar_taxas_desde'])) {
+            return false;
+        }
+
+        return strcmp((string) $competencia, (string) $config['rateio_descontar_taxas_desde']) >= 0;
     }
 
     private function percentualMaximo()

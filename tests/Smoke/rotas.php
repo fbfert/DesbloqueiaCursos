@@ -121,6 +121,15 @@ $rotas = array(
         array('path' => '/admin/financeiro/documento/arquivo?id=1', 'nome' => 'Documento de repasse (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fdocumento%2Farquivo'),
         array('path' => '/admin/financeiro/pagamento/comprovante?id=1', 'nome' => 'Comprovante de pagamento de repasse (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fpagamento%2Fcomprovante'),
         array('path' => '/professor/financeiro/rpa?id=1', 'nome' => 'Espelho de RPA (professor)', 'destino' => '/v2/login?redirect=%2Fprofessor%2Ffinanceiro%2Frpa'),
+        // Financeiro gerencial (openspec/changes/financeiro-gerencial-base).
+        array('path' => '/admin/financeiro/lancamentos', 'nome' => 'Lançamentos financeiros (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Flancamentos'),
+        array('path' => '/admin/financeiro/lancamentos/anexo?id=1', 'nome' => 'Anexo de lançamento (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Flancamentos%2Fanexo'),
+        array('path' => '/admin/financeiro/contas', 'nome' => 'Contas financeiras (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fcontas'),
+        array('path' => '/admin/financeiro/categorias', 'nome' => 'Plano de contas (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fcategorias'),
+        array('path' => '/admin/financeiro/centros-custo', 'nome' => 'Centros de custo (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fcentros-custo'),
+        array('path' => '/admin/financeiro/taxas', 'nome' => 'Taxas dos meios de pagamento (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Ftaxas'),
+        array('path' => '/admin/financeiro/importar-vendas', 'nome' => 'Importar vendas antigas (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fimportar-vendas'),
+        array('path' => '/admin/financeiro/exportar-contador', 'nome' => 'Exportação para o contador (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fexportar-contador'),
     ),
 
     // ---------------------------------------------------------------------

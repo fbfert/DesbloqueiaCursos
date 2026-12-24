@@ -746,6 +746,9 @@ class PedidoService
 
             $pdo->commit();
 
+            // Financeiro gerencial: receita e taxa da venda (nunca lança; falha só vai para o log).
+            LancamentoAutomaticoService::sincronizarPedidoComSeguranca((int) $pedidoId);
+
             // Push para o app do aluno (nunca lança; falha só vai para o log).
             (new PushEventosService())->pedidoAprovado((int) $pedidoId);
 
@@ -942,6 +945,12 @@ class PedidoService
             'event_id' => $eventId,
         ));
 
+        // Financeiro gerencial: estorno das receitas, só depois do commit (se a transação é de
+        // quem chamou, a sincronização fica para o indicador "pedidos sem lançamento").
+        if (!$pdo->inTransaction()) {
+            LancamentoAutomaticoService::sincronizarPedidoComSeguranca((int) $pedidoId);
+        }
+
         return array('ok' => true, 'status_anterior' => $statusAnterior);
     }
 
@@ -1032,6 +1041,11 @@ class PedidoService
             ));
 
             $pdo->commit();
+
+            if (in_array($novoStatus, array('aprovado', 'pago', 'reembolsado'), true)) {
+                // Financeiro gerencial (nunca lança; falha só vai para o log).
+                LancamentoAutomaticoService::sincronizarPedidoComSeguranca((int) $pedidoId);
+            }
 
             if (in_array($novoStatus, array('aprovado', 'pago'), true) && !in_array((string) $pedido['status'], array('aprovado', 'pago'), true)) {
                 // Push para o app do aluno (nunca lança; falha só vai para o log).
@@ -1224,6 +1238,11 @@ class PedidoService
             }
 
             $pdo->commit();
+
+            if (in_array($statusAnterior, array('aprovado', 'pago'), true)) {
+                // Financeiro gerencial (nunca lança; falha só vai para o log).
+                LancamentoAutomaticoService::sincronizarPedidoComSeguranca((int) $pedidoId);
+            }
 
             return array(
                 'ok' => true,
@@ -1673,6 +1692,9 @@ class PedidoService
             ));
 
             $pdo->commit();
+
+            // Financeiro gerencial: receita e taxa da venda (nunca lança; falha só vai para o log).
+            LancamentoAutomaticoService::sincronizarPedidoComSeguranca((int) $pedidoId);
 
             // Push para o app do aluno (nunca lança; falha só vai para o log).
             (new PushEventosService())->pedidoAprovado((int) $pedidoId);

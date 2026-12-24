@@ -11,15 +11,16 @@ class PagamentoProfessor
     {
         $stmt = Database::connection()->prepare(
             'INSERT INTO pagamentos_professores
-             (repasse_professor_id, data_pagamento, valor, metodo, comprovante_caminho, comprovante_nome_original, referencia_bancaria,
+             (repasse_professor_id, conta_id, data_pagamento, valor, metodo, comprovante_caminho, comprovante_nome_original, referencia_bancaria,
               status, created_at, updated_at, deleted_at)
              VALUES
-             (:repasse_professor_id, :data_pagamento, :valor, :metodo, :comprovante_caminho, :comprovante_nome_original, :referencia_bancaria,
+             (:repasse_professor_id, :conta_id, :data_pagamento, :valor, :metodo, :comprovante_caminho, :comprovante_nome_original, :referencia_bancaria,
               :status, NOW(), NOW(), NULL)'
         );
 
         $stmt->execute(array(
             'repasse_professor_id' => $data['repasse_professor_id'],
+            'conta_id' => !empty($data['conta_id']) ? (int) $data['conta_id'] : null,
             'data_pagamento' => isset($data['data_pagamento']) ? $data['data_pagamento'] : null,
             'valor' => $data['valor'],
             'metodo' => isset($data['metodo']) ? $data['metodo'] : 'outro',

@@ -57,4 +57,27 @@ class ConfiguracaoFinanceira
 
         return (int) Database::connection()->lastInsertId();
     }
+
+    /** Contas padrão e opção de rateio líquido de taxas (migration 085). */
+    public function saveGerencial($id, array $data)
+    {
+        $stmt = Database::connection()->prepare(
+            'UPDATE configuracoes_financeiras
+             SET conta_pix_manual_id = :conta_pix_manual_id,
+                 conta_abacatepay_id = :conta_abacatepay_id,
+                 conta_repasse_padrao_id = :conta_repasse_padrao_id,
+                 rateio_descontar_taxas = :rateio_descontar_taxas,
+                 rateio_descontar_taxas_desde = :rateio_descontar_taxas_desde,
+                 updated_at = NOW()
+             WHERE id = :id'
+        );
+        $stmt->execute(array(
+            'conta_pix_manual_id' => !empty($data['conta_pix_manual_id']) ? (int) $data['conta_pix_manual_id'] : null,
+            'conta_abacatepay_id' => !empty($data['conta_abacatepay_id']) ? (int) $data['conta_abacatepay_id'] : null,
+            'conta_repasse_padrao_id' => !empty($data['conta_repasse_padrao_id']) ? (int) $data['conta_repasse_padrao_id'] : null,
+            'rateio_descontar_taxas' => !empty($data['rateio_descontar_taxas']) ? 1 : 0,
+            'rateio_descontar_taxas_desde' => !empty($data['rateio_descontar_taxas_desde']) ? $data['rateio_descontar_taxas_desde'] : null,
+            'id' => (int) $id,
+        ));
+    }
 }

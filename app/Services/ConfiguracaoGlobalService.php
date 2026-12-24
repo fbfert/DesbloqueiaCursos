@@ -898,14 +898,62 @@ class ConfiguracaoGlobalService
         );
 
         $errors = $this->validateFinanceiro($payload);
+
+        // Financeiro gerencial (migration 085): só mexe nestes campos se o formulário os enviou.
+        $gerencial = null;
+        if (array_key_exists('conta_pix_manual_id', $data)) {
+            $gerencial = array(
+                'conta_pix_manual_id' => (int) $data['conta_pix_manual_id'],
+                'conta_abacatepay_id' => isset($data['conta_abacatepay_id']) ? (int) $data['conta_abacatepay_id'] : 0,
+                'conta_repasse_padrao_id' => isset($data['conta_repasse_padrao_id']) ? (int) $data['conta_repasse_padrao_id'] : 0,
+                'rateio_descontar_taxas' => !empty($data['rateio_descontar_taxas']) ? 1 : 0,
+                'rateio_descontar_taxas_desde' => isset($data['rateio_descontar_taxas_desde']) ? trim((string) $data['rateio_descontar_taxas_desde']) : '',
+            );
+            $errors = array_merge($errors, $this->validateFinanceiroGerencial($gerencial));
+        }
+
         if ($errors) {
             return array('ok' => false, 'errors' => $errors);
         }
 
         $id = $this->financeiraModel->save($payload);
+        if ($gerencial !== null) {
+            $antes = $this->financeiraModel->current();
+            $this->financeiraModel->saveGerencial($id, $gerencial);
+            $payload = array_merge($payload, $gerencial);
+            if ($antes && (int) $antes['rateio_descontar_taxas'] !== (int) $gerencial['rateio_descontar_taxas']) {
+                Logger::warning('configuracoes_financeiras.rateio_liquido_alterado', array(
+                    'ligado' => $gerencial['rateio_descontar_taxas'],
+                    'desde' => $gerencial['rateio_descontar_taxas_desde'],
+                    'usuario_id' => $actorUserId,
+                ));
+            }
+        }
         $this->auditSave('configuracoes_financeiras', $id, 'configuracoes_financeiras.atualizada', $payload, $actorUserId, $ipAddress, $userAgent);
 
         return array('ok' => true, 'id' => $id);
+    }
+
+    private function validateFinanceiroGerencial(array $g)
+    {
+        $errors = array();
+        $contaModel = new \App\Models\FinConta();
+        $rotulos = array(
+            'conta_pix_manual_id' => 'a conta que recebe o PIX manual',
+            'conta_abacatepay_id' => 'a conta do AbacatePay',
+            'conta_repasse_padrao_id' => 'a conta padrão de pagamento de repasses',
+        );
+        foreach ($rotulos as $campo => $rotulo) {
+            $conta = $g[$campo] > 0 ? $contaModel->findById($g[$campo]) : null;
+            if (!$conta || !empty($conta['arquivada'])) {
+                $errors[$campo] = 'Escolha ' . $rotulo . ' entre as contas ativas.';
+            }
+        }
+        if ($g['rateio_descontar_taxas'] && !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $g['rateio_descontar_taxas_desde'])) {
+            $errors['rateio_descontar_taxas_desde'] = 'Informe a competência a partir da qual o rateio desconta as taxas (AAAA-MM).';
+        }
+
+        return $errors;
     }
 
     public function saveFrontend(array $data, $actorUserId = null, $ipAddress = null, $userAgent = null)

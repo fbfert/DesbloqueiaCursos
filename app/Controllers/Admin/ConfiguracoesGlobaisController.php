@@ -46,8 +46,16 @@ class ConfiguracoesGlobaisController extends Controller
 
     public function financeiro(Request $request)
     {
+        $contas = array();
+        try {
+            $contas = (new \App\Models\FinConta())->all(true);
+        } catch (\Throwable $throwable) {
+            \App\Core\Logger::error('admin.configuracoes_financeiras.contas_falha', array('message' => $throwable->getMessage()));
+        }
+
         return $this->view('admin/configuracoes-globais/financeiro', array(
             'title' => 'Configurações financeiras',
+            'contas_financeiras' => $contas,
             'configuracao' => $this->service->financeiro(),
             'errors' => Session::pullFlash('errors', array()),
             'success' => Session::pullFlash('success'),

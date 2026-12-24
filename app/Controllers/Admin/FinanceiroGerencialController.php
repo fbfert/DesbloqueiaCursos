@@ -1,0 +1,387 @@
+<?php
+
+namespace App\Controllers\Admin;
+
+use App\Core\Controller;
+use App\Core\Logger;
+use App\Core\Request;
+use App\Core\Response;
+use App\Core\Session;
+use App\Core\StreamedResponse;
+use App\Core\View;
+use App\Services\FinanceiroGerencialService;
+use App\Services\LancamentoAutomaticoService;
+
+/**
+ * Telas do financeiro gerencial (openspec/changes/financeiro-gerencial-base, D7): lançamentos,
+ * contas, plano de contas, centros de custo, taxas, importação de vendas e exportação para o
+ * contador. Regras no FinanceiroGerencialService e no LancamentoAutomaticoService.
+ */
+class FinanceiroGerencialController extends Controller
+{
+    private $service;
+
+    public function __construct()
+    {
+        $this->service = new FinanceiroGerencialService();
+    }
+
+    // ------------------------------------------------------------------
+    // Lançamentos
+    // ------------------------------------------------------------------
+
+    public function lancamentos(Request $request)
+    {
+        return $this->view('admin/financeiro/lancamentos/index', array_merge(
+            $this->flash('Lançamentos'),
+            $this->service->painelLancamentos($request->queryAll())
+        ));
+    }
+
+    public function lancamentoCriar(Request $request)
+    {
+        $tipo = (string) $request->query('tipo', 'despesa');
+
+        return $this->formLancamento(null, array('tipo' => isset(FinanceiroGerencialService::TIPOS_LANCAMENTO[$tipo]) ? $tipo : 'despesa'));
+    }
+
+    public function lancamentoEditar(Request $request)
+    {
+        $lancamento = $this->service->buscarLancamento((int) $request->query('id', 0));
+        if (!$lancamento) {
+            Session::flash('errors', array('Lançamento não encontrado.'));
+            return $this->redirect('/admin/financeiro/lancamentos');
+        }
+
+        return $this->formLancamento($lancamento, array());
+    }
+
+    private function formLancamento(?array $lancamento, array $padrao)
+    {
+        return $this->view('admin/financeiro/lancamentos/form', array_merge(
+            $this->flash($lancamento ? 'Editar lançamento' : 'Novo lançamento'),
+            array(
+                'lancamento' => $lancamento,
+                'padrao' => $padrao,
+                'opcoes' => $this->service->opcoesFormulario(true),
+            )
+        ));
+    }
+
+    public function lancamentoSalvar(Request $request)
+    {
+        $arquivo = isset($_FILES['anexo']) && !empty($_FILES['anexo']['tmp_name']) ? $_FILES['anexo'] : null;
+        $result = $this->service->salvarLancamento($request->all(), $arquivo, Session::get('usuario_id'), $request->ip(), $request->userAgent());
+
+        return $this->depoisDeSalvar($request, $result, '/admin/financeiro/lancamentos', '/admin/financeiro/lancamentos/criar', '/admin/financeiro/lancamentos/editar?id={id}', 'Lançamento salvo.');
+    }
+
+    public function lancamentoExcluir(Request $request)
+    {
+        $result = $this->service->excluirLancamento((int) $request->input('id', 0), (string) $request->input('justificativa', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Lançamento excluído. Ele está na lixeira.');
+
+        return $this->redirect('/admin/financeiro/lancamentos');
+    }
+
+    public function lancamentoAnexo(Request $request)
+    {
+        $arquivo = $this->service->anexoLancamento((int) $request->query('id', 0));
+        if (!$arquivo) {
+            return new Response(View::render('errors/404', array('title' => 'Anexo não encontrado')), 404);
+        }
+
+        return new Response(file_get_contents($arquivo['caminho']), 200, array(
+            'Content-Type' => $arquivo['tipo'],
+            'Content-Disposition' => 'inline; filename="' . str_replace('"', '', basename($arquivo['nome'])) . '"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'",
+        ));
+    }
+
+    // ------------------------------------------------------------------
+    // Contas
+    // ------------------------------------------------------------------
+
+    public function contas(Request $request)
+    {
+        return $this->view('admin/financeiro/contas/index', array_merge($this->flash('Contas financeiras'), array(
+            'contas' => $this->service->listarContas(false),
+        )));
+    }
+
+    public function contaCriar(Request $request)
+    {
+        return $this->view('admin/financeiro/contas/form', array_merge($this->flash('Nova conta'), array('conta' => null)));
+    }
+
+    public function contaEditar(Request $request)
+    {
+        $conta = $this->service->buscarConta((int) $request->query('id', 0));
+        if (!$conta) {
+            Session::flash('errors', array('Conta não encontrada.'));
+            return $this->redirect('/admin/financeiro/contas');
+        }
+
+        return $this->view('admin/financeiro/contas/form', array_merge($this->flash('Editar conta'), array('conta' => $conta)));
+    }
+
+    public function contaSalvar(Request $request)
+    {
+        $result = $this->service->salvarConta($request->all(), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+
+        return $this->depoisDeSalvar($request, $result, '/admin/financeiro/contas', '/admin/financeiro/contas/criar', '/admin/financeiro/contas/editar?id={id}', 'Conta salva.');
+    }
+
+    public function contaArquivar(Request $request)
+    {
+        $arquivar = (string) $request->input('arquivar', '1') === '1';
+        $result = $this->service->arquivarConta((int) $request->input('id', 0), $arquivar, Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, $arquivar ? 'Conta arquivada. Ela não aparece mais em novos lançamentos.' : 'Conta reativada.');
+
+        return $this->redirect('/admin/financeiro/contas');
+    }
+
+    public function contaExcluir(Request $request)
+    {
+        $result = $this->service->excluirConta((int) $request->input('id', 0), (string) $request->input('justificativa', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Conta excluída.');
+
+        return $this->redirect('/admin/financeiro/contas');
+    }
+
+    // ------------------------------------------------------------------
+    // Plano de contas
+    // ------------------------------------------------------------------
+
+    public function categorias(Request $request)
+    {
+        return $this->view('admin/financeiro/categorias/index', array_merge($this->flash('Plano de contas'), array(
+            'categorias' => $this->service->listarCategorias(false),
+        )));
+    }
+
+    public function categoriaCriar(Request $request)
+    {
+        return $this->formCategoria(null, (int) $request->query('parent_id', 0));
+    }
+
+    public function categoriaEditar(Request $request)
+    {
+        $categoria = $this->service->buscarCategoria((int) $request->query('id', 0));
+        if (!$categoria) {
+            Session::flash('errors', array('Categoria não encontrada.'));
+            return $this->redirect('/admin/financeiro/categorias');
+        }
+
+        return $this->formCategoria($categoria, 0);
+    }
+
+    private function formCategoria(?array $categoria, $parentId)
+    {
+        $pais = array_values(array_filter($this->service->listarCategorias(false), function ($c) use ($categoria) {
+            return empty($c['parent_id']) && (!$categoria || (int) $c['id'] !== (int) $categoria['id']);
+        }));
+
+        return $this->view('admin/financeiro/categorias/form', array_merge($this->flash($categoria ? 'Editar categoria' : 'Nova categoria'), array(
+            'categoria' => $categoria,
+            'parent_id_padrao' => $parentId,
+            'pais' => $pais,
+        )));
+    }
+
+    public function categoriaSalvar(Request $request)
+    {
+        $result = $this->service->salvarCategoria($request->all(), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+
+        return $this->depoisDeSalvar($request, $result, '/admin/financeiro/categorias', '/admin/financeiro/categorias/criar', '/admin/financeiro/categorias/editar?id={id}', 'Categoria salva.');
+    }
+
+    public function categoriaExcluir(Request $request)
+    {
+        $result = $this->service->excluirCategoria((int) $request->input('id', 0), (string) $request->input('justificativa', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Categoria excluída.');
+
+        return $this->redirect('/admin/financeiro/categorias');
+    }
+
+    // ------------------------------------------------------------------
+    // Centros de custo
+    // ------------------------------------------------------------------
+
+    public function centros(Request $request)
+    {
+        return $this->view('admin/financeiro/centros-custo/index', array_merge($this->flash('Centros de custo'), array(
+            'centros' => $this->service->listarCentrosCusto(false),
+        )));
+    }
+
+    public function centroCriar(Request $request)
+    {
+        return $this->view('admin/financeiro/centros-custo/form', array_merge($this->flash('Novo centro de custo'), array('centro' => null)));
+    }
+
+    public function centroEditar(Request $request)
+    {
+        $centro = $this->service->buscarCentroCusto((int) $request->query('id', 0));
+        if (!$centro) {
+            Session::flash('errors', array('Centro de custo não encontrado.'));
+            return $this->redirect('/admin/financeiro/centros-custo');
+        }
+
+        return $this->view('admin/financeiro/centros-custo/form', array_merge($this->flash('Editar centro de custo'), array('centro' => $centro)));
+    }
+
+    public function centroSalvar(Request $request)
+    {
+        $result = $this->service->salvarCentroCusto($request->all(), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+
+        return $this->depoisDeSalvar($request, $result, '/admin/financeiro/centros-custo', '/admin/financeiro/centros-custo/criar', '/admin/financeiro/centros-custo/editar?id={id}', 'Centro de custo salvo.');
+    }
+
+    // ------------------------------------------------------------------
+    // Taxas
+    // ------------------------------------------------------------------
+
+    public function taxas(Request $request)
+    {
+        return $this->view('admin/financeiro/taxas/index', array_merge($this->flash('Taxas dos meios de pagamento'), array(
+            'taxas' => $this->service->listarTaxas(),
+        )));
+    }
+
+    public function taxaCriar(Request $request)
+    {
+        return $this->view('admin/financeiro/taxas/form', array_merge($this->flash('Nova taxa'), array('taxa' => null)));
+    }
+
+    public function taxaEditar(Request $request)
+    {
+        $taxa = $this->service->buscarTaxa((int) $request->query('id', 0));
+        if (!$taxa) {
+            Session::flash('errors', array('Taxa não encontrada.'));
+            return $this->redirect('/admin/financeiro/taxas');
+        }
+
+        return $this->view('admin/financeiro/taxas/form', array_merge($this->flash('Editar taxa'), array('taxa' => $taxa)));
+    }
+
+    public function taxaSalvar(Request $request)
+    {
+        $result = $this->service->salvarTaxa($request->all(), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+
+        return $this->depoisDeSalvar($request, $result, '/admin/financeiro/taxas', '/admin/financeiro/taxas/criar', '/admin/financeiro/taxas/editar?id={id}', 'Taxa salva.');
+    }
+
+    // ------------------------------------------------------------------
+    // Importação de vendas e sincronização (lotes via AJAX)
+    // ------------------------------------------------------------------
+
+    public function importarVendas(Request $request)
+    {
+        $pendentes = array('quantidade' => 0, 'desde' => null);
+        try {
+            $pendentes = (new LancamentoAutomaticoService())->contarPedidosPendentes();
+        } catch (\Throwable $e) {
+            Logger::error('financeiro.pendentes_falhou', array('message' => $e->getMessage()));
+        }
+
+        return $this->view('admin/financeiro/importar-vendas', array_merge($this->flash('Importar vendas antigas'), array(
+            'pendentes' => $pendentes,
+            'modo' => (string) $request->query('modo', '') === 'pendentes' ? 'pendentes' : 'importar',
+        )));
+    }
+
+    public function importarVendasLote(Request $request)
+    {
+        $modo = (string) $request->input('modo', 'importar');
+        $ultimoId = max(0, (int) $request->input('ultimo_id', 0));
+
+        try {
+            $svc = new LancamentoAutomaticoService();
+            if ($modo === 'pendentes') {
+                $lote = $svc->sincronizarPendentesLote($ultimoId, 50);
+            } else {
+                $dataInicio = (string) $request->input('data_inicio', '');
+                if (!FinanceiroGerencialService::dataValida($dataInicio)) {
+                    return $this->json(array('ok' => false, 'message' => 'Informe a data inicial da importação.'), 422);
+                }
+                $lote = $svc->importarLote($dataInicio, $ultimoId, 50);
+            }
+        } catch (\Throwable $e) {
+            Logger::error('financeiro.importacao_lote_falhou', array('message' => $e->getMessage()));
+
+            return $this->json(array('ok' => false, 'message' => 'Falha ao processar o lote: ' . $e->getMessage()), 500);
+        }
+
+        return $this->json($lote);
+    }
+
+    // ------------------------------------------------------------------
+    // Exportação para o contador
+    // ------------------------------------------------------------------
+
+    public function exportarContador(Request $request)
+    {
+        $mes = (string) $request->query('mes', '');
+        if ($mes === '') {
+            return $this->view('admin/financeiro/exportar-contador', array_merge($this->flash('Exportação para o contador'), array(
+                'mes_padrao' => date('Y-m', strtotime('first day of last month')),
+            )));
+        }
+
+        $resultado = $this->service->exportarContador((string) $request->query('por', 'competencia'), $mes);
+        if (empty($resultado['ok'])) {
+            Session::flash('errors', array($resultado['message']));
+            return $this->redirect('/admin/financeiro/exportar-contador');
+        }
+
+        return new StreamedResponse($resultado['linhas'], 200, array(
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $resultado['filename'] . '"',
+            'Cache-Control' => 'no-store',
+        ));
+    }
+
+    // ------------------------------------------------------------------
+
+    private function flash($title)
+    {
+        return array(
+            'title' => $title,
+            'success' => Session::pullFlash('success'),
+            'errors' => Session::pullFlash('errors', array()),
+        );
+    }
+
+    private function flashResultado(array $result, $mensagemOk)
+    {
+        if (!empty($result['ok'])) {
+            Session::flash('success', $mensagemOk);
+            return;
+        }
+        $erros = !empty($result['errors']) ? array_values((array) $result['errors']) : array(isset($result['message']) ? $result['message'] : 'Não foi possível concluir a operação.');
+        Session::flash('errors', $erros);
+    }
+
+    private function depoisDeSalvar(Request $request, array $result, $listUrl, $createUrl, $editPattern, $mensagem)
+    {
+        if (empty($result['ok'])) {
+            $this->flashResultado($result, '');
+            Session::flash('old_input', $request->all());
+            $id = isset($result['id']) ? (int) $result['id'] : (int) $request->input('id', 0);
+
+            return $this->redirect($id > 0 ? $this->buildActionUrl($editPattern, $id) : $createUrl);
+        }
+
+        $destino = $this->redirectAfterCrudSave($request, $result, array(
+            'list_url' => $listUrl,
+            'create_url' => $createUrl,
+            'edit_url_pattern' => $editPattern,
+            'success_messages' => array('default' => $mensagem),
+        ));
+        Session::flash('success', $destino['message']);
+
+        return $this->redirect($destino['url']);
+    }
+}

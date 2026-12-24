@@ -14,6 +14,7 @@ use App\Models\RepasseDocumento;
 use App\Models\RepasseProfessor;
 use App\Models\RpaEspelho;
 use App\Models\CursoRateio;
+use App\Models\FinConta;
 use Exception;
 
 class RepasseProfessorService
@@ -267,6 +268,21 @@ class RepasseProfessorService
             $metodo = 'outro';
         }
 
+        // Financeiro gerencial: o pagamento sai de uma conta financeira ativa.
+        $contaId = isset($dados['conta_id']) ? (int) $dados['conta_id'] : 0;
+        if ($contaId <= 0) {
+            return array('ok' => false, 'message' => 'Escolha a conta de onde saiu o pagamento.');
+        }
+        $conta = (new FinConta())->findById($contaId);
+        if (!$conta || !empty($conta['arquivada'])) {
+            return array('ok' => false, 'message' => 'A conta de saída escolhida não está ativa. Escolha outra conta.');
+        }
+
+        $dataPagamento = !empty($dados['data_pagamento']) ? (string) $dados['data_pagamento'] : date('Y-m-d');
+        if (!FinanceiroGerencialService::dataValida($dataPagamento)) {
+            return array('ok' => false, 'message' => 'Informe uma data de pagamento válida.');
+        }
+
         $stored = null;
         if (!empty($arquivo) && !empty($arquivo['tmp_name'])) {
             $stored = $this->fileStorageService->storeUploadedFile($arquivo, 'financeiro/pagamentos', 'comprovante', array(
@@ -276,18 +292,40 @@ class RepasseProfessorService
             ));
         }
 
-        $pagamentoId = $this->pagamentoModel->create(array(
-            'repasse_professor_id' => $repasseId,
-            'data_pagamento' => !empty($dados['data_pagamento']) ? $dados['data_pagamento'] : date('Y-m-d'),
-            'valor' => $valorLiquido,
-            'metodo' => $metodo,
-            'comprovante_caminho' => $stored ? $stored['relative_path'] : null,
-            'comprovante_nome_original' => $stored ? $stored['original_name'] : null,
-            'referencia_bancaria' => isset($dados['referencia_bancaria']) ? $dados['referencia_bancaria'] : null,
-            'status' => 'pago',
-        ));
+        // Pagamento, status do repasse e despesa do financeiro gerencial são gravados juntos.
+        $pdo = Database::connection();
+        $propria = !$pdo->inTransaction();
+        if ($propria) {
+            $pdo->beginTransaction();
+        }
+        try {
+            $pagamentoId = $this->pagamentoModel->create(array(
+                'repasse_professor_id' => $repasseId,
+                'conta_id' => $contaId,
+                'data_pagamento' => $dataPagamento,
+                'valor' => $valorLiquido,
+                'metodo' => $metodo,
+                'comprovante_caminho' => $stored ? $stored['relative_path'] : null,
+                'comprovante_nome_original' => $stored ? $stored['original_name'] : null,
+                'referencia_bancaria' => isset($dados['referencia_bancaria']) ? $dados['referencia_bancaria'] : null,
+                'status' => 'pago',
+            ));
 
-        $this->repasseModel->updateStatus($repasseId, 'pago', array('pago_em' => date('Y-m-d H:i:s')));
+            $this->repasseModel->updateStatus($repasseId, 'pago', array('pago_em' => date('Y-m-d H:i:s')));
+
+            (new LancamentoAutomaticoService())->lancarPagamentoRepasse($pagamentoId);
+
+            if ($propria) {
+                $pdo->commit();
+            }
+        } catch (\Throwable $e) {
+            if ($propria && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            Logger::error('financeiro.pagamento.falhou', array('repasse_id' => $repasseId, 'message' => $e->getMessage()));
+
+            return array('ok' => false, 'message' => 'Não foi possível registrar o pagamento. Nada foi gravado; tente de novo.');
+        }
 
         $this->auditService->record(
             'financeiro.pagamento.registrado',

@@ -232,6 +232,15 @@ $dataHora = function ($valor) {
                                         <input type="text" name="valor" value="<?php echo number_format((float) $repasse['valor_liquido'], 2, ',', '.'); ?>" readonly>
                                     </label>
                                     <label>
+                                        Conta de saída
+                                        <select name="conta_id" required>
+                                            <option value="">Selecione</option>
+                                            <?php foreach ((isset($contas_financeiras) ? $contas_financeiras : array()) as $contaFin): ?>
+                                                <option value="<?php echo (int) $contaFin['id']; ?>" <?php echo (int) $contaFin['id'] === (int) (isset($conta_repasse_padrao_id) ? $conta_repasse_padrao_id : 0) ? 'selected' : ''; ?>><?php echo $h($contaFin['nome']); ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </label>
+                                    <label>
                                         Método
                                         <select name="metodo">
                                             <option value="pix">PIX</option>

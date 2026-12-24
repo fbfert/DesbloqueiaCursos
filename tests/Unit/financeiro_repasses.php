@@ -11,7 +11,7 @@
  *   - pagamento só de repasse liberado, pelo valor líquido exato, com pago_em próprio e sem
  *     tocar em documento_validado_em; segundo pagamento recusado.
  *
- * Banco: migrations até a 084. Roda em transação revertida.
+ * Banco: migrations até a 085. Roda em transação revertida.
  *   docker exec desbloqueia-app-1 php tests/Unit/financeiro_repasses.php
  */
 
@@ -124,6 +124,8 @@ function fin_registrar_espelhos(PDO $pdo, $apuracaoId)
 
 $service = new RepasseProfessorService();
 $adminId = (int) $pdo->query("SELECT id FROM usuarios ORDER BY id LIMIT 1")->fetchColumn();
+// Financeiro gerencial (migration 085): o pagamento exige a conta de saída.
+$contaBanco = (int) $pdo->query("SELECT id FROM fin_contas WHERE deleted_at IS NULL AND arquivada = 0 ORDER BY id LIMIT 1")->fetchColumn();
 
 describe('Geração de repasses');
 
@@ -198,10 +200,10 @@ it('valor diferente do líquido é recusado com o valor esperado', function () u
     expect($r['message'])->toBe('O valor pago precisa ser igual ao valor líquido do repasse: R$ 250,00.');
 });
 
-it('pagamento válido grava pago_em e preserva documento_validado_em', function () use ($service, $pdo, $apuracaoA, $pj, $adminId) {
+it('pagamento válido grava pago_em e preserva documento_validado_em', function () use ($service, $pdo, $apuracaoA, $pj, $adminId, $contaBanco) {
     $antes = fin_repasse($pdo, $apuracaoA, $pj);
     $pdo->prepare("UPDATE repasses_professores SET documento_validado_em = '2020-02-01 10:00:00' WHERE id = :id")->execute(array('id' => $antes['id']));
-    $r = $service->registrarPagamento((int) $antes['id'], array('valor' => '250,00', 'metodo' => 'pix'), null, $adminId);
+    $r = $service->registrarPagamento((int) $antes['id'], array('valor' => '250,00', 'metodo' => 'pix', 'conta_id' => $contaBanco, 'data_pagamento' => '2026-11-05'), null, $adminId);
     expect($r['ok'])->toBeTrue();
     $depois = fin_repasse($pdo, $apuracaoA, $pj);
     expect($depois['status'])->toBe('pago');
@@ -209,18 +211,39 @@ it('pagamento válido grava pago_em e preserva documento_validado_em', function 
     expect($depois['documento_validado_em'])->toBe('2020-02-01 10:00:00');
 });
 
-it('segundo pagamento do mesmo repasse é recusado', function () use ($service, $pdo, $apuracaoA, $pj, $adminId) {
+it('segundo pagamento do mesmo repasse é recusado', function () use ($service, $pdo, $apuracaoA, $pj, $adminId, $contaBanco) {
     $repasse = fin_repasse($pdo, $apuracaoA, $pj);
-    $r = $service->registrarPagamento((int) $repasse['id'], array('valor' => '250,00'), null, $adminId);
+    $r = $service->registrarPagamento((int) $repasse['id'], array('valor' => '250,00', 'conta_id' => $contaBanco), null, $adminId);
     expect($r['ok'])->toBeFalse();
     expect($r['message'])->toBe('Este repasse já foi pago.');
     expect(fin_contar($pdo, 'SELECT COUNT(*) FROM pagamentos_professores WHERE repasse_professor_id = :r', array('r' => $repasse['id'])))->toBe(1);
 });
 
-it('PF sem exigência e pendente pode ser pago direto', function () use ($service, $pdo, $apuracaoA, $pfLivre, $adminId) {
+it('pagamento sem conta de saída é recusado', function () use ($service, $pdo, $apuracaoA, $pfLivre, $adminId) {
     $repasse = fin_repasse($pdo, $apuracaoA, $pfLivre);
     $r = $service->registrarPagamento((int) $repasse['id'], array('valor' => '250'), null, $adminId);
+    expect($r['ok'])->toBeFalse();
+    expect($r['message'])->toBe('Escolha a conta de onde saiu o pagamento.');
+});
+
+it('PF sem exigência e pendente pode ser pago direto', function () use ($service, $pdo, $apuracaoA, $pfLivre, $adminId, $contaBanco) {
+    $repasse = fin_repasse($pdo, $apuracaoA, $pfLivre);
+    $r = $service->registrarPagamento((int) $repasse['id'], array('valor' => '250', 'conta_id' => $contaBanco), null, $adminId);
     expect($r['ok'])->toBeTrue();
+});
+
+it('pagamento lança a despesa "Repasse a professores" com competência da apuração e data do pagamento', function () use ($pdo, $apuracaoA, $pj, $contaBanco) {
+    $repasse = fin_repasse($pdo, $apuracaoA, $pj);
+    $pg = $pdo->query('SELECT id, conta_id FROM pagamentos_professores WHERE repasse_professor_id = ' . (int) $repasse['id'])->fetch(PDO::FETCH_ASSOC);
+    expect((int) $pg['conta_id'])->toBe($contaBanco);
+    $l = $pdo->query("SELECT l.*, c.chave_sistema FROM fin_lancamentos l INNER JOIN fin_categorias c ON c.id = l.categoria_id WHERE l.chave_idempotencia = 'repasse_pagamento:" . (int) $pg['id'] . "'")->fetch(PDO::FETCH_ASSOC);
+    $competencia = $pdo->query('SELECT competencia FROM apuracoes_mensais WHERE id = ' . (int) $apuracaoA)->fetchColumn();
+    expect($l['tipo'])->toBe('despesa');
+    expect((float) $l['valor'])->toBe(250.0);
+    expect($l['chave_sistema'])->toBe('repasse_professores');
+    expect($l['competencia'])->toBe($competencia);
+    expect($l['data_caixa'])->toBe('2026-11-05');
+    expect((int) $l['conta_id'])->toBe($contaBanco);
 });
 
 testes_resumo();

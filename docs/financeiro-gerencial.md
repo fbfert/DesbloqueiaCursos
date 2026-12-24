@@ -1,0 +1,158 @@
+# Financeiro gerencial: guia de uso
+
+Mudança OpenSpec: `openspec/changes/financeiro-gerencial-base`. Migration: `sql/085_financeiro_gerencial_base.sql`.
+
+O `/admin/financeiro` agora registra **todo** o dinheiro que entra e sai da empresa: vendas, taxas do
+gateway, estornos, repasses aos professores e as despesas do dia a dia. É um financeiro **gerencial**:
+serve para saber saldo e resultado, e para mandar ao contador um arquivo mensal. A contabilidade
+oficial continua com o contador.
+
+Tudo fica no menu **Financeiro** do admin. Ver exige `financeiro.ver`; criar, editar e excluir
+exigem `financeiro.gerenciar`.
+
+## 1. Primeiro uso, depois do deploy
+
+1. Aplicar a migration 085. Ela cria:
+   - as contas **AbacatePay** (gateway) e **Banco** (banco), com saldo inicial zero;
+   - o plano de contas padrão;
+   - os centros de custo Administrativo, Marketing e Pedagógico;
+   - as taxas dos meios de pagamento com valor zero.
+2. **Contas** (Financeiro > Contas): para cada conta, informe o **saldo inicial** e a **data de
+   abertura**, ou seja, quanto havia na conta no dia em que você começa a usar o sistema. Renomeie
+   "Banco" para o nome do banco real e cadastre outras contas se houver (outro banco, caixa em
+   dinheiro).
+3. **Taxas** (Financeiro > Taxas de pagamento): cadastre as taxas reais do contrato do AbacatePay,
+   uma linha por meio:
+   - PIX, por exemplo 0,99% sem valor fixo;
+   - cartão, por exemplo 3,99% + R$ 0,50.
+
+   O webhook do AbacatePay não informa a taxa cobrada, por isso ela é calculada por esta tabela.
+   Para mudar uma taxa, cadastre uma **nova vigência** (data "vigente desde"). As vendas antigas
+   continuam com a taxa da época.
+4. **Configurações financeiras** (Configurações > Financeiro): confira qual conta recebe o PIX
+   manual, qual é a conta do AbacatePay e qual é a conta padrão para pagar repasses.
+5. **Importar vendas antigas** (Financeiro > Importar vendas): escolha a data inicial (por exemplo,
+   1º de janeiro, ou a data combinada com o contador) e clique em **Iniciar importação**.
+   - A tela processa 50 pedidos por vez e mostra o progresso.
+   - Pode parar e recomeçar quando quiser: nenhum lançamento se repete.
+
+## 2. O que entra sozinho
+
+| Evento | Lançamento | Conta | Categoria |
+|---|---|---|---|
+| Pedido confirmado (gateway, PIX manual, aprovação manual) | receita de cada item, ligada ao curso/turma | AbacatePay ou conta do PIX manual | Venda de cursos / Venda de eventos |
+| O mesmo pedido | despesa da taxa do meio (pela tabela de taxas) | a mesma da receita | Taxas de meios de pagamento |
+| Pedido reembolsado | estorno de cada receita, com a data do reembolso (a taxa fica, porque o gateway não devolve) | a mesma da receita | Estornos e reembolsos |
+| Pagamento de repasse registrado | despesa com a competência da apuração e a data do pagamento | a conta de saída escolhida no pagamento | Repasse a professores |
+
+Regras dos lançamentos automáticos:
+
+- Pedidos com desconto ou cupom são divididos entre os itens na proporção do valor de cada um, e a
+  soma fecha exatamente com o total pago.
+- Pedidos de valor zero e presentes não geram lançamento.
+- Um lançamento automático **não pode** ter valor, data ou conta alterados nem ser excluído. Só dá
+  para trocar a categoria e o centro de custo. Para corrigir um valor, faça um lançamento manual de
+  ajuste.
+- O registro de pagamento de repasse agora **exige a conta de saída**. A conta padrão já vem
+  marcada.
+- Se alguma sincronização falhar (o pagamento do aluno nunca é desfeito por isso), o painel
+  `/admin/financeiro` mostra **"N pedidos confirmados sem lançamento"** com o botão
+  **Sincronizar**.
+
+## 3. Lançar uma despesa (ou receita) manual
+
+Financeiro > Lançamentos > **Nova despesa**.
+
+- **Data de caixa**: quando o dinheiro saiu.
+- **Competência**: o mês a que a despesa se refere. Por exemplo, o aluguel de outubro pago em 5 de
+  novembro tem competência 2026-10. Em branco, vale o mês da data de caixa.
+- **Valor**, **conta** e **categoria**. A categoria precisa ser de despesa, e o sistema recusa uma
+  categoria de receita.
+- Opcionais:
+  - centro de custo;
+  - curso/evento e turma, para medir o resultado por curso;
+  - número do documento;
+  - descrição;
+  - **anexo** (PDF, imagem ou XML da nota, até 20 MB). O anexo fica fora da área pública e só abre
+    pelo admin.
+
+**Transferência** (por exemplo, o saque do AbacatePay para o banco): escolha a conta de origem e a
+de destino. Ela muda os saldos das duas contas, mas não muda o resultado.
+
+Para excluir um lançamento manual é preciso informar uma justificativa. O registro vai para a
+lixeira.
+
+A tela de lançamentos tem filtros:
+
+- período por caixa ou por competência;
+- tipo, conta, categoria, centro de custo e curso/turma;
+- origem (manual ou automática).
+
+Ela mostra o total de receitas, de despesas e o resultado do filtro, além da **soma por categoria**.
+Filtrar por uma categoria de primeiro nível inclui as subcategorias.
+
+## 4. Plano de contas e código contábil
+
+Financeiro > Plano de contas. As categorias têm até dois níveis, por exemplo "Tecnologia" com a
+subcategoria "Hospedagem e software". Cada categoria tem:
+
+- **tipo** (receita ou despesa). A subcategoria tem o mesmo tipo da categoria superior.
+- **grupo da DRE**:
+  - receita bruta;
+  - deduções;
+  - custos diretos;
+  - despesas operacionais;
+  - resultado financeiro;
+  - impostos sobre o lucro.
+
+  O grupo será usado na DRE da próxima fase.
+- **código contábil**: o código da conta no plano do contador, por exemplo `4.1.02.005`. Peça a
+  lista ao contador e preencha. Ele sai em cada linha da exportação.
+
+As categorias usadas pela automação ("Venda de cursos", "Venda de eventos", "Estornos e
+reembolsos", "Taxas de meios de pagamento" e "Repasse a professores") podem ser renomeadas e
+receber código contábil, mas não podem ser desativadas nem excluídas.
+
+Categoria ou conta com lançamentos não é excluída: **desative** a categoria ou **arquive** a conta.
+Assim ela some dos novos lançamentos e o histórico continua.
+
+## 5. Exportação mensal para o contador
+
+Financeiro > Exportar para o contador. Escolha o mês e se a exportação considera:
+
+- a **competência** (mês a que o valor se refere), que é o habitual para a contabilidade;
+- o **caixa** (mês em que o dinheiro entrou ou saiu).
+
+O CSV usa `;` como separador e UTF-8, e abre direto no Excel. Ele traz:
+
+- uma linha por lançamento, com estas colunas:
+  - data de caixa e competência;
+  - tipo e valor com sinal (despesa negativa);
+  - conta;
+  - categoria, código contábil e grupo da DRE;
+  - centro de custo e curso/turma;
+  - documento, descrição, origem e ID;
+- o **resumo por categoria**, com o total de receitas, de despesas e o resultado.
+
+## 6. Opção "descontar taxas dos meios de pagamento no rateio"
+
+Fica em Configurações > Financeiro e vem **desligada**.
+
+- **Desligada**: o rateio dos professores usa como base o valor confirmado do pedido. É o
+  comportamento de sempre.
+- **Ligada a partir de uma competência**: nessa competência e nas seguintes, a base de cada venda
+  passa a ser a receita menos a taxa lançada.
+  - Exemplo: venda de R$ 300,00 com taxa de R$ 2,97 dá base de R$ 297,03.
+  - O teto de 75% continua valendo.
+  - Competências anteriores e apurações já feitas não mudam.
+  - A apuração só roda se todos os pedidos da competência estiverem sincronizados. Se faltar algum,
+    ela avisa e aponta o botão "Sincronizar".
+
+**Ligar a opção muda o valor pago aos professores.** É uma decisão do responsável e deve ser
+comunicada aos professores antes.
+
+## 7. Reverter
+
+Basta reverter o código. As tabelas `fin_*` e as colunas novas de `pagamentos_professores` e
+`configuracoes_financeiras` ficam sem uso. Nenhuma tabela antiga depende delas, então dá para
+removê-las com `DROP` se quiser.

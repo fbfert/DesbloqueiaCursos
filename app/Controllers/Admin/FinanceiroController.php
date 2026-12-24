@@ -7,7 +7,9 @@ use App\Core\Logger;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
+use App\Services\FinanceiroGerencialService;
 use App\Services\FinanceiroService;
+use App\Services\LancamentoAutomaticoService;
 
 class FinanceiroController extends Controller
 {
@@ -49,11 +51,21 @@ class FinanceiroController extends Controller
             );
         }
 
+        // Financeiro gerencial: saldos das contas e pedidos confirmados ainda sem lançamento.
+        $gerencial = array('contas' => array(), 'pendentes' => null);
+        try {
+            $gerencial['contas'] = (new FinanceiroGerencialService())->listarContas(true);
+            $gerencial['pendentes'] = (new LancamentoAutomaticoService())->contarPedidosPendentes();
+        } catch (\Throwable $throwable) {
+            Logger::error('admin.financeiro.gerencial_falha', array('message' => $throwable->getMessage()));
+        }
+
         return $this->view('admin/financeiro/index', array_merge(
             array(
                 'title' => 'Financeiro',
                 'success' => Session::pullFlash('success'),
                 'errors' => Session::pullFlash('errors', array()),
+                'gerencial' => $gerencial,
             ),
             $payload
         ));
@@ -98,8 +110,26 @@ class FinanceiroController extends Controller
                     $this->financeiroService->listarRepassesApuracao($apuracaoId > 0 ? $apuracaoId : null)
                 ),
                 'apuracoes' => $this->financeiroService->painelAdmin()['apuracoes'],
-            )
+            ),
+            $this->contasParaPagamento()
         ));
+    }
+
+    /** Contas ativas e a conta padrão de repasses, para o formulário de pagamento. */
+    private function contasParaPagamento()
+    {
+        try {
+            $config = (new \App\Services\ConfiguracaoGlobalService())->financeiro();
+
+            return array(
+                'contas_financeiras' => (new FinanceiroGerencialService())->listarContas(true),
+                'conta_repasse_padrao_id' => isset($config['conta_repasse_padrao_id']) ? (int) $config['conta_repasse_padrao_id'] : 0,
+            );
+        } catch (\Throwable $throwable) {
+            Logger::error('admin.financeiro.contas_pagamento_falha', array('message' => $throwable->getMessage()));
+
+            return array('contas_financeiras' => array(), 'conta_repasse_padrao_id' => 0);
+        }
     }
 
     public function apurar(Request $request)
