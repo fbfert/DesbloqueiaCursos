@@ -71,9 +71,18 @@ class DashboardController extends Controller
             }
         }
 
+        $painel = new \App\Services\PainelAdminService($this->rbacService);
+        $permissoesPainel = $painel->permissoes($usuarioId);
+        $avaliacoesPendentes = !empty($pendencias['total']) ? (int) $pendencias['total'] : 0;
+
         return $this->view('admin/dashboard/index', array_merge(
             array(
-                'title' => 'Dashboard executivo',
+                'title' => 'Painel',
+                'pode' => $permissoesPainel,
+                'indicadores' => !empty($permissoesPainel['financeiro']) ? $painel->indicadoresFinanceiros() : null,
+                'serie_mensal' => !empty($permissoesPainel['financeiro']) ? $painel->serieMensal(12) : null,
+                'pendencias_painel' => $painel->pendencias($permissoesPainel, isset($result['cards']) ? $result['cards'] : array(), $avaliacoesPendentes),
+                'usuario_nome' => (string) Session::get('usuario_nome', ''),
                 'success' => Session::pullFlash('success'),
                 'errors' => Session::pullFlash('errors', array()),
                 'conteudo_avaliacoes_pendentes' => !empty($pendencias['total']) ? (int) $pendencias['total'] : 0,

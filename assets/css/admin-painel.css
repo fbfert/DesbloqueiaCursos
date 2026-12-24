@@ -1,0 +1,127 @@
+/* Painel inicial do admin (/admin/dashboard). Usa as variáveis de admin.css.
+   Cores das séries: slots 1 e 2 da paleta validada (azul e laranja), em fundo claro. */
+
+.painel {
+    --painel-receita: #257de0;
+    --painel-despesa: #f47230;
+    --painel-urgente: #dc3c3d;
+    --painel-aviso: #f2a600;
+    --painel-texto: var(--admin-text, #1f2937);
+    --painel-suave: var(--admin-muted, #5b6576);
+    --painel-borda: var(--admin-border, #d8deea);
+    --painel-fundo: var(--admin-panel, #fff);
+}
+
+.painel-cabecalho { margin-bottom: 4px; }
+
+.painel-bloco { margin: 0 0 28px; }
+.painel-titulo { font-size: 1.1rem; margin: 0 0 12px; color: var(--painel-texto); }
+.painel-titulo-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.painel-titulo-linha .painel-titulo,
+.painel-titulo-linha h3 { margin: 0; }
+.painel-titulo-linha h3 { font-size: 1rem; }
+.painel-link { color: var(--admin-primary, #4c1d95); font-weight: 600; text-decoration: none; font-size: .92rem; }
+.painel-link:hover { text-decoration: underline; }
+.painel-vazio { color: var(--painel-suave); margin: 0; padding: 14px 16px; background: var(--painel-fundo); border: 1px dashed var(--painel-borda); border-radius: 10px; }
+
+/* Pendências */
+.painel-pendencias { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.painel-pendencia {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 14px;
+    background: var(--painel-fundo);
+    border: 1px solid var(--painel-borda);
+    border-left: 4px solid var(--painel-aviso);
+    border-radius: 10px;
+    color: var(--painel-texto);
+    text-decoration: none;
+    height: 100%;
+}
+.painel-pendencia--urgente { border-left-color: var(--painel-urgente); }
+.painel-pendencia:hover,
+.painel-pendencia:focus-visible { box-shadow: 0 2px 10px rgba(15, 23, 42, .08); outline: none; border-color: var(--admin-primary, #4c1d95); }
+.painel-pendencia__numero { font-size: 1.6rem; font-weight: 700; min-width: 2.2ch; text-align: center; font-variant-numeric: tabular-nums; }
+.painel-pendencia__texto { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.painel-pendencia__texto small { color: var(--painel-suave); line-height: 1.35; }
+.painel-pendencia__seta { color: var(--painel-suave); }
+
+.painel-sincronizar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding: 10px 14px; background: var(--admin-panel-muted, #f8faff); border: 1px solid var(--painel-borda); border-radius: 10px; font-size: .92rem; }
+
+/* Indicadores */
+.painel-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.painel-kpi {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 14px 16px;
+    background: var(--painel-fundo);
+    border: 1px solid var(--painel-borda);
+    border-radius: 10px;
+    color: var(--painel-texto);
+    text-decoration: none;
+}
+a.painel-kpi:hover,
+a.painel-kpi:focus-visible { border-color: var(--admin-primary, #4c1d95); outline: none; }
+.painel-kpi__rotulo { font-size: .82rem; color: var(--painel-suave); }
+.painel-kpi__valor { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.painel-kpi__valor--negativo { color: #b91c1c; }
+.painel-kpi__valor--duplo { display: flex; flex-direction: column; font-size: 1rem; gap: 2px; }
+.painel-kpi small { color: var(--painel-suave); font-size: .82rem; }
+.painel-kpis--compacto .painel-kpi__valor { font-size: 1.15rem; }
+
+/* Gráfico */
+.painel-grafico { position: relative; padding: 14px 16px 10px; background: var(--painel-fundo); border: 1px solid var(--painel-borda); border-radius: 10px; }
+.painel-grafico__cabecalho { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
+.painel-grafico__cabecalho h3 { font-size: 1rem; margin: 0; flex: 1; min-width: 220px; }
+.painel-legenda { display: flex; gap: 14px; font-size: .86rem; color: var(--painel-texto); }
+.painel-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.painel-cor { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.painel-cor--receita { background: var(--painel-receita); }
+.painel-cor--despesa { background: var(--painel-despesa); }
+.painel-grafico__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.painel-grafico__grade { stroke: #e5e7eb; stroke-width: 1; }
+.painel-grafico__grade--base { stroke: #9ca3af; }
+.painel-grafico__eixo { font-size: 13px; fill: var(--painel-suave); font-family: inherit; }
+.painel-grafico__barra--receita { fill: var(--painel-receita); }
+.painel-grafico__barra--despesa { fill: var(--painel-despesa); }
+.painel-grafico__alvo { fill: transparent; }
+.painel-grafico__mes { cursor: default; outline: none; }
+.painel-grafico__mes.is-ativo .painel-grafico__alvo,
+.painel-grafico__mes:focus-visible .painel-grafico__alvo { fill: rgba(15, 23, 42, .05); }
+.painel-dica {
+    position: absolute;
+    pointer-events: none;
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1px solid var(--painel-borda);
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, .12);
+    font-size: .84rem;
+    color: var(--painel-texto);
+    white-space: nowrap;
+    z-index: 2;
+}
+.painel-dica[hidden] { display: none; }
+.painel-dica span { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.painel-grafico__tabela { margin-top: 10px; }
+
+/* Vendas */
+.painel-periodo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .9rem; }
+.painel-periodo select,
+.painel-periodo input { padding: 6px 8px; border: 1px solid var(--painel-borda); border-radius: 6px; }
+
+/* Atalhos */
+.painel-atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.painel-atalho { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--painel-fundo); border: 1px solid var(--painel-borda); border-radius: 10px; color: var(--painel-texto); text-decoration: none; }
+.painel-atalho small { color: var(--painel-suave); }
+.painel-atalho:hover,
+.painel-atalho:focus-visible { border-color: var(--admin-primary, #4c1d95); outline: none; }
+
+@media (forced-colors: active) {
+    .painel-grafico__barra--receita { fill: CanvasText; }
+    .painel-grafico__barra--despesa { fill: GrayText; }
+}
+
+/* O admin.css empilha rótulo e campo nos formulários; aqui o período fica numa linha só. */
+.painel .painel-periodo label { display: inline; margin: 0; font-weight: 600; }
+.painel .painel-periodo select,
+.painel .painel-periodo input { width: auto; min-width: 0; margin: 0; }

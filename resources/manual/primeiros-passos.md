@@ -52,7 +52,18 @@ O item da tela em que você está fica destacado no menu.
 
 O **Dashboard** é a primeira tela depois do login e também abre quando você clica no nome da marca, no alto do menu. Ele reúne um resumo do que está acontecendo no portal e atalhos para as tarefas mais comuns.
 
-Use o Dashboard como ponto de partida do dia: confira o resumo, siga os atalhos e, para qualquer detalhe, entre na tela correspondente pelo menu lateral.
+O painel tem quatro blocos. Cada um só aparece para quem tem acesso à área:
+
+| Bloco | O que mostra |
+|---|---|
+| Precisa da sua atenção | As pendências que pedem ação, com a quantidade de cada uma: comprovantes PIX, pedidos pendentes, avaliações para corrigir, certificados para emitir, contas vencidas, vendas sem lançamento, categorias acima do orçamento e extrato para conciliar. As urgentes, com a faixa vermelha, vêm primeiro. Clique para ir direto à tela. |
+| Dinheiro da empresa | Saldo em caixa, receitas, despesas e resultado do mês, o que vence nos próximos 7 dias e o gráfico de receitas e despesas dos últimos 12 meses. Passe o mouse num mês para ver os valores, ou clique em **Ver tabela**. Só para quem vê o financeiro. |
+| Vendas | Vendas do dia, da semana e do mês, inscrições ativas, novos usuários e os cursos mais vendidos no período escolhido em **Período**. Só para quem vê pedidos. |
+| Atalhos | Caminhos rápidos para as telas mais usadas da sua área. |
+
+> **Dica:** os números do bloco Dinheiro da empresa contam só lançamentos realizados, pela competência. Uma conta prevista entra quando é paga.
+
+Use o painel como ponto de partida do dia: resolva as pendências e, para qualquer detalhe, entre na tela correspondente.
 
 ## Listas, filtros e ações
 
