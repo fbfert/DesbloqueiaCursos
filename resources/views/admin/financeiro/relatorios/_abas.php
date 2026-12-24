@@ -1,5 +1,8 @@
 <?php
-/** Abas dos relatórios + formulário de período. Espera $aba, $periodo (inicio, fim, ajustado) e $rota. */
+/**
+ * Formulário de período dos relatórios. Espera $aba, $periodo (inicio, fim, ajustado) e $rota.
+ * As abas entre os relatórios agora são as subabas do Fichário (Financeiro › Relatórios).
+ */
 use App\Core\Helpers;
 
 $abas = array(
@@ -9,12 +12,6 @@ $abas = array(
     'centros' => array('Por centro de custo', '/admin/financeiro/relatorios/centros-custo'),
 );
 ?>
-<nav class="cta-group" aria-label="Relatórios">
-    <?php foreach ($abas as $chave => $a): ?>
-        <a class="button-link <?php echo $aba === $chave ? 'button-link--primary' : 'button-link--ghost'; ?>" href="<?php echo $a[1]; ?>" <?php echo $aba === $chave ? 'aria-current="page"' : ''; ?>><?php echo Helpers::e($a[0]); ?></a>
-    <?php endforeach; ?>
-</nav>
-
 <section class="status-card">
     <form method="get" action="<?php echo Helpers::e($abas[$aba][1]); ?>" class="form-grid">
         <label><?php echo $aba === 'fluxo' ? 'Do mês' : 'Da competência'; ?> <input type="month" name="inicio" value="<?php echo Helpers::e($periodo['inicio']); ?>" required></label>

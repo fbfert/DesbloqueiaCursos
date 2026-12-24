@@ -332,6 +332,15 @@ body.bo-body {
     vertical-align: middle;
 }
 .bo-body .admin-table tr:last-child td, .bo-body .bo-tabela tr:last-child td { border-bottom: 0; }
+/* Título de linha (th scope=row) no corpo e no rodapé: texto da tabela, não cabeçalho. */
+.bo-body .admin-table tbody th, .bo-body .admin-table tfoot th,
+.bo-body .bo-tabela tbody th, .bo-body table.table tbody th {
+    background: transparent; color: var(--violeta); font: 600 13.5px var(--sans); letter-spacing: 0;
+    text-transform: none; white-space: normal; border-bottom: 1px solid var(--linha-suave); vertical-align: top;
+}
+.bo-body .admin-table tfoot th, .bo-body .admin-table tfoot td { border-top: 1.5px solid var(--violeta); border-bottom: 0; }
+.bo-body .admin-table details > summary { cursor: pointer; color: var(--tinta); }
+.bo-body .admin-table details .admin-table { margin-top: 8px; }
 .bo-body .admin-table tbody tr:hover td,
 .bo-body .bo-tabela tbody tr:hover td,
 .bo-body table.table tbody tr:hover td { background: #fffaf0; }
