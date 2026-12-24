@@ -15,6 +15,10 @@
         <dt>Razão social</dt><dd><?php echo Helpers::e($perfil['razao_social'] ?? ''); ?></dd>
         <dt>Nome fantasia</dt><dd><?php echo Helpers::e($perfil['nome_fantasia'] ?? ''); ?></dd>
         <dt>Alíquota</dt><dd><?php echo number_format((float) $perfil['aliquota_retencao'], 2, ',', '.'); ?>%</dd>
+        <dt>NIT/PIS</dt><dd><?php echo Helpers::e($perfil['nit_pis'] ?? ''); ?></dd>
+        <dt>Dependentes (IRRF)</dt><dd><?php echo (int) ($perfil['dependentes_irrf'] ?? 0); ?></dd>
+        <dt>INSS pelo teto em outra fonte</dt><dd><?php echo !empty($perfil['inss_teto_outra_fonte']) ? 'Sim' : 'Não'; ?></dd>
+        <dt>ISS retido</dt><dd><?php echo number_format((float) ($perfil['iss_aliquota'] ?? 0), 2, ',', '.'); ?>%</dd>
         <dt>Exige NF</dt><dd><?php echo !empty($perfil['exige_nota_fiscal']) ? 'Sim' : 'Não'; ?></dd>
         <dt>Status</dt><dd><?php echo Helpers::e($perfil['status']); ?></dd>
     </dl>

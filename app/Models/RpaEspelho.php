@@ -35,6 +35,30 @@ class RpaEspelho
         return (int) Database::connection()->lastInsertId();
     }
 
+    public function findByRepasse($repasseId)
+    {
+        $stmt = Database::connection()->prepare('SELECT * FROM rpa_espelhos WHERE repasse_professor_id = :r AND deleted_at IS NULL ORDER BY id DESC LIMIT 1');
+        $stmt->execute(array('r' => (int) $repasseId));
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+
+    /** Fase 9 (migration 092): grava o cálculo informativo e os valores atuais do repasse. */
+    public function atualizarCalculo($id, array $d)
+    {
+        Database::connection()->prepare(
+            'UPDATE rpa_espelhos SET valor_bruto = :valor_bruto, valor_retenido = :valor_retenido, valor_liquido = :valor_liquido,
+                    cpf = :cpf, nome = :nome, inss_estimado = :inss, inss_patronal_estimado = :patronal, irrf_estimado = :irrf,
+                    iss_estimado = :iss, liquido_estimado = :liquido, calculo_json = :json, updated_at = NOW()
+             WHERE id = :id'
+        )->execute(array(
+            'valor_bruto' => $d['valor_bruto'], 'valor_retenido' => $d['valor_retenido'], 'valor_liquido' => $d['valor_liquido'],
+            'cpf' => $d['cpf'], 'nome' => $d['nome'], 'inss' => $d['inss'], 'patronal' => $d['patronal'], 'irrf' => $d['irrf'],
+            'iss' => $d['iss'], 'liquido' => $d['liquido'], 'json' => $d['json'], 'id' => (int) $id,
+        ));
+    }
+
     public function findById($id)
     {
         $stmt = Database::connection()->prepare(

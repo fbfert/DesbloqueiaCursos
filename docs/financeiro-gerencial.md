@@ -286,6 +286,45 @@ O valor do ajuste é a parte líquida dele naquela venda.
 
   É preciso a extensão zip do PHP. Sem ela, a tela avisa e só a exportação em CSV fica disponível.
 
+## 3.8. Retenções e RPA (fase 9, migration 092)
+
+O cálculo é **informativo**: não muda o valor pago ao professor nem o rateio. A retenção que de
+fato desconta continua sendo o percentual do perfil fiscal. Passar a reter INSS/IRRF de verdade é
+uma decisão do responsável com o contador.
+
+- **Perfil fiscal do professor PF** (Perfis fiscais), com campos novos:
+  - NIT/PIS;
+  - dependentes para o IRRF;
+  - "já contribui pelo teto do INSS em outra fonte";
+  - ISS retido (%), em geral 0%.
+- **Tabelas de retenção** (Retenções e RPA > Tabelas de retenção): a migration cadastra a vigência
+  de 01/2026.
+  - **INSS:** 11%, com teto de R$ 8.475,55, e cota patronal de 20%.
+  - **IRRF:** a tabela progressiva mensal, a dedução de R$ 189,59 por dependente e o desconto
+    simplificado de R$ 607,20.
+  - **Redução da Lei 15.270/2025:** isenção até R$ 5.000,00 e redução parcial até R$ 7.350,00.
+
+  Quando a lei mudar, cadastre uma vigência nova em vez de editar a antiga. **Confira os valores
+  com o contador antes de usar.**
+- **Como é calculado:**
+  - INSS: 11% do bruto, até o teto;
+  - base do IRRF: o bruto menos o INSS e os dependentes, ou menos o desconto simplificado, o que
+    for melhor para o professor;
+  - IRRF: a tabela progressiva menos a redução;
+  - ISS: o percentual do perfil;
+  - cota patronal: custo da empresa, que no Simples Nacional (anexos I a III) em geral não se
+    aplica.
+
+  Professor PJ não tem cálculo: as retenções de PJ ficam com o contador.
+- **Relatório do mês** (Retenções e RPA):
+  - mostra, por professor, o bruto, o INSS, o IRRF, o ISS, o líquido estimado, a cota patronal e
+    o líquido pago;
+  - traz o passo a passo do cálculo e o CSV para o contador;
+  - avisa quem está sem perfil fiscal.
+- **Espelho de RPA:** agora traz o prestador, o cálculo estimado com o passo a passo, o valor
+  efetivamente pago e o aviso de que os valores são informativos. "Regerar espelhos" atualiza os
+  espelhos do mês depois de uma mudança na tabela ou no perfil, sem duplicar.
+
 ## 4. Plano de contas e código contábil
 
 Financeiro > Plano de contas. As categorias têm até dois níveis, por exemplo "Tecnologia" com a

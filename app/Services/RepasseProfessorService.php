@@ -532,7 +532,15 @@ class RepasseProfessorService
         $nome = $fiscal && !empty($fiscal['razao_social']) ? $fiscal['razao_social'] : $repasse['usuario_nome'];
         $cpf = $fiscal && !empty($fiscal['cpf']) ? $fiscal['cpf'] : null;
         $competencia = $apuracao ? $apuracao['competencia'] : $repasse['competencia'];
-        $html = $this->renderRpaEspelho($repasse, $nome, $cpf, $competencia);
+        // Fase 9 (financeiro-rpa-retencoes, D3): cálculo informativo. Sem a migration 092, o
+        // espelho sai como antes.
+        $calculo = null;
+        try {
+            $calculo = (new RetencaoService())->calcular((float) $repasse['valor_bruto'], $fiscal, $competencia);
+        } catch (\Throwable $e) {
+            Logger::warning('financeiro.rpa.calculo_indisponivel', array('repasse_id' => $repasseId, 'message' => $e->getMessage()));
+        }
+        $html = $this->renderRpaEspelho($repasse, $nome, $cpf, $competencia, $calculo, $fiscal);
 
         $relative = 'rpa_espelhos/' . $competencia . '/repasse-' . $repasseId . '.html';
         $absolute = BASE_PATH . '/storage/private_uploads/' . $relative;
@@ -542,7 +550,8 @@ class RepasseProfessorService
         }
         file_put_contents($absolute, $html);
 
-        $rpaId = $this->rpaModel->create(array(
+        $existente = $this->rpaModel->findByRepasse($repasseId);
+        $rpaId = $existente ? (int) $existente['id'] : $this->rpaModel->create(array(
             'repasse_professor_id' => $repasseId,
             'usuario_id' => (int) $repasse['usuario_id'],
             'competencia' => $competencia,
@@ -556,8 +565,28 @@ class RepasseProfessorService
             'status' => 'gerado',
         ));
 
+        if ($calculo !== null) {
+            try {
+                $this->rpaModel->atualizarCalculo($rpaId, array(
+                    'valor_bruto' => (float) $repasse['valor_bruto'],
+                    'valor_retenido' => (float) $repasse['valor_retenido'],
+                    'valor_liquido' => (float) $repasse['valor_liquido'],
+                    'cpf' => $cpf,
+                    'nome' => $nome,
+                    'inss' => $calculo['aplicavel'] ? $calculo['inss'] : null,
+                    'patronal' => $calculo['aplicavel'] ? $calculo['inss_patronal'] : null,
+                    'irrf' => $calculo['aplicavel'] ? $calculo['irrf'] : null,
+                    'iss' => $calculo['aplicavel'] ? $calculo['iss'] : null,
+                    'liquido' => $calculo['aplicavel'] ? $calculo['liquido'] : null,
+                    'json' => json_encode($calculo, JSON_UNESCAPED_UNICODE),
+                ));
+            } catch (\PDOException $e) {
+                Logger::warning('financeiro.rpa.calculo_nao_gravado', array('rpa_id' => $rpaId, 'message' => $e->getMessage()));
+            }
+        }
+
         $this->auditService->record(
-            'financeiro.rpa.gerado',
+            $existente ? 'financeiro.rpa.regerado' : 'financeiro.rpa.gerado',
             'rpa_espelho',
             $rpaId,
             array('repasse_professor_id' => $repasseId),
@@ -612,9 +641,48 @@ class RepasseProfessorService
         }
     }
 
-    private function renderRpaEspelho(array $repasse, $nome, $cpf, $competencia)
+    private function renderRpaEspelho(array $repasse, $nome, $cpf, $competencia, ?array $calculo = null, ?array $fiscal = null)
     {
-        return '<html lang="pt-BR"><head><meta charset="UTF-8"><title>Espelho de RPA</title></head><body><h1>Espelho de RPA</h1><p>Competência: ' . htmlspecialchars($competencia, ENT_QUOTES, 'UTF-8') . '</p><p>Professor: ' . htmlspecialchars($nome, ENT_QUOTES, 'UTF-8') . '</p><p>CPF: ' . htmlspecialchars((string) $cpf, ENT_QUOTES, 'UTF-8') . '</p><p>Valor bruto: R$ ' . number_format((float) $repasse['valor_bruto'], 2, ',', '.') . '</p><p>Retenção: R$ ' . number_format((float) $repasse['valor_retenido'], 2, ',', '.') . '</p><p>Líquido: R$ ' . number_format((float) $repasse['valor_liquido'], 2, ',', '.') . '</p></body></html>';
+        $e = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); };
+        $brl = function ($v) { return 'R$ ' . number_format((float) $v, 2, ',', '.'); };
+        $mes = substr($competencia, 5, 2) . '/' . substr($competencia, 0, 4);
+        $h = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Espelho de RPA — ' . $e($mes) . '</title>'
+            . '<style>body{font-family:Arial,sans-serif;max-width:760px;margin:24px auto;color:#222;line-height:1.45}h1{font-size:22px;margin:0 0 4px}'
+            . 'table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #bbb;padding:6px 8px;text-align:left}td.v{text-align:right;white-space:nowrap}'
+            . '.aviso{border:2px solid #444;padding:10px;margin:16px 0;font-size:14px}ol{font-size:14px}.pago td{font-weight:bold}@media print{.aviso{border-width:1px}}</style></head><body>'
+            . '<h1>Espelho de RPA — recibo de pagamento autônomo</h1><p>Competência: <strong>' . $e($mes) . '</strong></p>'
+            . '<table><tr><th>Prestador</th><td>' . $e($nome) . '</td></tr><tr><th>CPF</th><td>' . $e($cpf) . '</td></tr>'
+            . ($fiscal && !empty($fiscal['nit_pis']) ? '<tr><th>NIT/PIS</th><td>' . $e($fiscal['nit_pis']) . '</td></tr>' : '')
+            . '<tr><th>Serviço</th><td>Aulas e conteúdo de cursos (repasse da competência)</td></tr></table>';
+
+        if ($calculo && !empty($calculo['aplicavel'])) {
+            $h .= '<h2>Retenções estimadas</h2><table><tr><th>Item</th><th>Valor</th></tr>'
+                . '<tr><td>Valor bruto do serviço</td><td class="v">' . $brl($calculo['bruto']) . '</td></tr>'
+                . '<tr><td>(−) INSS do contribuinte individual</td><td class="v">' . $brl($calculo['inss']) . '</td></tr>'
+                . '<tr><td>(−) IRRF</td><td class="v">' . $brl($calculo['irrf']) . '</td></tr>'
+                . ($calculo['iss'] > 0 ? '<tr><td>(−) ISS</td><td class="v">' . $brl($calculo['iss']) . '</td></tr>' : '')
+                . '<tr><th>Líquido estimado</th><th class="v">' . $brl($calculo['liquido']) . '</th></tr>'
+                . '<tr><td>Cota patronal do INSS (custo da empresa, não desconta do prestador)</td><td class="v">' . $brl($calculo['inss_patronal']) . '</td></tr></table>'
+                . '<h3>Como foi calculado</h3><ol>';
+            foreach ($calculo['passos'] as $p) {
+                $h .= '<li>' . $e($p) . '</li>';
+            }
+            $h .= '</ol><p><small>Tabela de retenção vigente desde ' . $e(substr($calculo['tabela']['vigencia_inicio'], 5, 2) . '/' . substr($calculo['tabela']['vigencia_inicio'], 0, 4))
+                . ($calculo['tabela']['fonte'] ? '. Fonte: ' . $e($calculo['tabela']['fonte']) : '') . '.</small></p>';
+        } elseif ($calculo && !empty($calculo['motivo'])) {
+            $h .= '<p><strong>Retenções:</strong> ' . $e($calculo['motivo']) . '</p>';
+        }
+
+        $h .= '<h2>Valor efetivamente pago</h2><table>'
+            . '<tr><td>Valor bruto</td><td class="v">' . $brl($repasse['valor_bruto']) . '</td></tr>'
+            . '<tr><td>(−) Retenção aplicada no repasse</td><td class="v">' . $brl($repasse['valor_retenido']) . '</td></tr>'
+            . (isset($repasse['valor_ajustes']) && (float) $repasse['valor_ajustes'] > 0 ? '<tr><td>(−) Ajustes descontados</td><td class="v">' . $brl($repasse['valor_ajustes']) . '</td></tr>' : '')
+            . '<tr class="pago"><td>Líquido do repasse</td><td class="v">' . $brl($repasse['valor_liquido']) . '</td></tr></table>';
+        if ($calculo && !empty($calculo['aplicavel'])) {
+            $h .= '<div class="aviso"><strong>Atenção:</strong> ' . $e(RetencaoService::AVISO) . '</div>';
+        }
+
+        return $h . '<p><small>Gerado em ' . date('d/m/Y H:i') . '.</small></p></body></html>';
     }
 }
 

@@ -64,6 +64,23 @@
             <input type="text" name="nome_fantasia" value="<?php echo Helpers::e($value('nome_fantasia')); ?>">
         </label>
         <label>
+            NIT/PIS (PF)
+            <input type="text" name="nit_pis" maxlength="20" value="<?php echo Helpers::e($value('nit_pis')); ?>">
+        </label>
+        <label>
+            Dependentes para o IRRF (PF)
+            <input type="number" min="0" max="30" name="dependentes_irrf" value="<?php echo Helpers::e((string) $value('dependentes_irrf', '0')); ?>">
+        </label>
+        <label>
+            ISS retido (%)
+            <input type="number" step="0.01" min="0" max="5" name="iss_aliquota" value="<?php echo Helpers::e((string) $value('iss_aliquota', '0.00')); ?>">
+            <small>Depende do município; em geral 0%.</small>
+        </label>
+        <label class="checkbox-inline">
+            <input type="checkbox" name="inss_teto_outra_fonte" value="1" <?php echo $value('inss_teto_outra_fonte') ? 'checked' : ''; ?>>
+            Já contribui pelo teto do INSS em outra fonte
+        </label>
+        <label>
             Inscrição municipal
             <input type="text" name="inscricao_municipal" value="<?php echo Helpers::e($value('inscricao_municipal')); ?>">
         </label>

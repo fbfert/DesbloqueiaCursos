@@ -93,6 +93,11 @@ class ProfessorFiscal
             'inscricao_municipal' => isset($data['inscricao_municipal']) ? trim((string) $data['inscricao_municipal']) : null,
             'aliquota_retencao' => isset($data['aliquota_retencao']) ? (float) $data['aliquota_retencao'] : 0.00,
             'exige_nota_fiscal' => !empty($data['exige_nota_fiscal']) ? 1 : 0,
+            // Fase 9 (migration 092): dados do cálculo informativo de retenções.
+            'nit_pis' => isset($data['nit_pis']) && trim((string) $data['nit_pis']) !== '' ? preg_replace('/\D+/', '', (string) $data['nit_pis']) : null,
+            'dependentes_irrf' => isset($data['dependentes_irrf']) ? max(0, min(30, (int) $data['dependentes_irrf'])) : 0,
+            'inss_teto_outra_fonte' => !empty($data['inss_teto_outra_fonte']) ? 1 : 0,
+            'iss_aliquota' => isset($data['iss_aliquota']) && $data['iss_aliquota'] !== '' ? max(0, min(5, (float) str_replace(',', '.', (string) $data['iss_aliquota']))) : 0.00,
             'email_financeiro' => isset($data['email_financeiro']) ? trim((string) $data['email_financeiro']) : null,
             'observacao' => isset($data['observacao']) ? trim((string) $data['observacao']) : null,
             'status' => isset($data['status']) && in_array($data['status'], array('ativo', 'inativo'), true) ? $data['status'] : 'ativo',
@@ -109,6 +114,10 @@ class ProfessorFiscal
                      inscricao_municipal = :inscricao_municipal,
                      aliquota_retencao = :aliquota_retencao,
                      exige_nota_fiscal = :exige_nota_fiscal,
+                     nit_pis = :nit_pis,
+                     dependentes_irrf = :dependentes_irrf,
+                     inss_teto_outra_fonte = :inss_teto_outra_fonte,
+                     iss_aliquota = :iss_aliquota,
                      email_financeiro = :email_financeiro,
                      observacao = :observacao,
                      status = :status,
@@ -122,9 +131,9 @@ class ProfessorFiscal
 
         $stmt = Database::connection()->prepare(
             'INSERT INTO professores_fiscal
-             (usuario_id, tipo_pessoa, cpf, cnpj, razao_social, nome_fantasia, inscricao_municipal, aliquota_retencao, exige_nota_fiscal, email_financeiro, observacao, status, created_at, updated_at, deleted_at)
+             (usuario_id, tipo_pessoa, cpf, cnpj, razao_social, nome_fantasia, inscricao_municipal, aliquota_retencao, exige_nota_fiscal, nit_pis, dependentes_irrf, inss_teto_outra_fonte, iss_aliquota, email_financeiro, observacao, status, created_at, updated_at, deleted_at)
              VALUES
-             (:usuario_id, :tipo_pessoa, :cpf, :cnpj, :razao_social, :nome_fantasia, :inscricao_municipal, :aliquota_retencao, :exige_nota_fiscal, :email_financeiro, :observacao, :status, NOW(), NOW(), NULL)'
+             (:usuario_id, :tipo_pessoa, :cpf, :cnpj, :razao_social, :nome_fantasia, :inscricao_municipal, :aliquota_retencao, :exige_nota_fiscal, :nit_pis, :dependentes_irrf, :inss_teto_outra_fonte, :iss_aliquota, :email_financeiro, :observacao, :status, NOW(), NOW(), NULL)'
         );
 
         $stmt->execute($payload);

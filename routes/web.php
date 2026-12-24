@@ -452,6 +452,10 @@ $app->get('/admin/financeiro/taxas/editar', array(AdminFinanceiroGerencialContro
 $app->post('/admin/financeiro/taxas/editar', array(AdminFinanceiroGerencialController::class, 'taxaSalvar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->get('/admin/financeiro/importar-vendas', array(AdminFinanceiroGerencialController::class, 'importarVendas'), array('auth', 'permission:financeiro.ver'));
 $app->post('/admin/financeiro/importar-vendas/lote', array(AdminFinanceiroGerencialController::class, 'importarVendasLote'), array('auth', 'permission:financeiro.gerenciar'));
+$app->get('/admin/financeiro/retencoes', array(AdminFinanceiroGerencialController::class, 'retencoes'), array('auth', 'permission:financeiro.ver'));
+$app->post('/admin/financeiro/retencoes/regerar', array(AdminFinanceiroGerencialController::class, 'retencoesRegerar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->get('/admin/financeiro/retencoes/tabelas', array(AdminFinanceiroGerencialController::class, 'retencoesTabelas'), array('auth', 'permission:financeiro.ver'));
+$app->post('/admin/financeiro/retencoes/tabelas', array(AdminFinanceiroGerencialController::class, 'retencoesTabelaSalvar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->get('/admin/financeiro/fechamento', array(AdminFinanceiroGerencialController::class, 'fechamento'), array('auth', 'permission:financeiro.ver'));
 $app->post('/admin/financeiro/fechamento/fechar', array(AdminFinanceiroGerencialController::class, 'fechamentoFechar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->post('/admin/financeiro/fechamento/reabrir', array(AdminFinanceiroGerencialController::class, 'fechamentoReabrir'), array('auth', 'permission:financeiro.gerenciar'));

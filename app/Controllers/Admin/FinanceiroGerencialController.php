@@ -17,6 +17,7 @@ use App\Services\FechamentoService;
 use App\Services\LancamentoAutomaticoService;
 use App\Services\OrcamentoService;
 use App\Services\RbacService;
+use App\Services\RetencaoService;
 use App\Services\RegraRepasseService;
 use App\Services\RelatorioFinanceiroService;
 
@@ -732,6 +733,71 @@ class FinanceiroGerencialController extends Controller
     }
 
     // ------------------------------------------------------------------
+
+    // ------------------------------------------------------------------
+    // Retenções e RPA (openspec/changes/financeiro-rpa-retencoes)
+    // ------------------------------------------------------------------
+
+    public function retencoes(Request $request)
+    {
+        $service = new RetencaoService();
+        $relatorio = $service->relatorio((string) $request->query('competencia', date('Y-m', strtotime('first day of last month'))));
+        if ($request->query('formato') === 'csv') {
+            return new StreamedResponse($service->relatorioCsv($relatorio), 200, array(
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => 'attachment; filename="retencoes-' . $relatorio['competencia'] . '.csv"',
+                'Cache-Control' => 'no-store',
+            ));
+        }
+
+        return $this->view('admin/financeiro/retencoes/index', array_merge($this->flash('Retenções e RPA'), array(
+            'relatorio' => $relatorio,
+            'podeGerenciar' => (new RbacService())->userHasPermission((int) Session::get('usuario_id'), 'financeiro.gerenciar'),
+        )));
+    }
+
+    public function retencoesRegerar(Request $request)
+    {
+        $competencia = (string) $request->input('competencia', '');
+        $result = (new RetencaoService())->regerarEspelhosDaCompetencia($competencia, Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, !empty($result['ok']) ? ((int) $result['quantidade'] === 1 ? '1 espelho de RPA regerado.' : (int) $result['quantidade'] . ' espelhos de RPA regerados.') : '');
+
+        return $this->redirect('/admin/financeiro/retencoes?competencia=' . urlencode($competencia));
+    }
+
+    public function retencoesTabelas(Request $request)
+    {
+        $service = new RetencaoService();
+        $vigencia = (string) $request->query('vigencia', '');
+        $tabelas = $service->listarTabelas();
+        $editando = $vigencia !== '' ? $service->buscarTabela($vigencia) : null;
+        if (!$editando && $vigencia === '' && $tabelas) {
+            // Nova vigência: parte da mais recente.
+            $editando = $tabelas[0];
+            $editando['vigencia_inicio'] = '';
+        }
+
+        return $this->view('admin/financeiro/retencoes/tabelas', array_merge($this->flash('Tabelas de retenção'), array(
+            'tabelas' => $tabelas,
+            'editando' => $editando,
+            'vigenciaEditada' => $vigencia,
+            'podeGerenciar' => (new RbacService())->userHasPermission((int) Session::get('usuario_id'), 'financeiro.gerenciar'),
+        )));
+    }
+
+    public function retencoesTabelaSalvar(Request $request)
+    {
+        $input = $request->all();
+        $result = (new RetencaoService())->salvarTabela($input, Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        if (empty($result['ok'])) {
+            Session::flash('errors', $result['errors']);
+            Session::flash('old_input', $input);
+            return $this->redirect('/admin/financeiro/retencoes/tabelas?vigencia=' . urlencode((string) $request->input('vigencia_original', '')));
+        }
+        Session::flash('success', 'Tabela de retenção salva. Para atualizar espelhos já gerados, use "Regerar espelhos" no relatório do mês.');
+
+        return $this->redirect('/admin/financeiro/retencoes/tabelas?vigencia=' . urlencode((string) $request->input('vigencia_inicio', '')));
+    }
 
     // ------------------------------------------------------------------
     // Fechamento de período (openspec/changes/financeiro-fechamento)
