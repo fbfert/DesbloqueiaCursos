@@ -123,9 +123,11 @@ $homeContorno = '<svg viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidde
 <section class="sec" aria-labelledby="home-destaque">
   <div class="sec-cab"><h2 class="t2 rv" id="home-destaque">Em destaque.</h2><a class="btn-sec rv" href="<?= Helpers::e($catalogoHref) ?>">Ver todos os cursos<?= $homeContorno ?></a></div>
   <ul class="grade">
+    <?php $ocultarProfessor = true; ?>
     <?php foreach ($featuredCourses as $curso): ?>
     <li class="rv"><?php require BASE_PATH . '/resources/views/caderno/partials/foto-curso.php'; ?></li>
     <?php endforeach; ?>
+    <?php unset($ocultarProfessor); ?>
   </ul>
 </section>
 <?php endif; ?>

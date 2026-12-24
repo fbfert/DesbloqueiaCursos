@@ -6,6 +6,7 @@
  *   $curso   item no formato de `featuredCourses`/`cursos` da V2 (id, titulo,
  *            thumbnail, categoria, cargaHoraria, modalidade, professor,
  *            total_turmas_abertas, preco, precoOriginal, descontoPromocional, url);
+ *   $ocultarProfessor opcional: true esconde o nome do professor (cards de destaque).
  *   $vtNome  opcional: sufixo dos nomes de view transition (padrão: id do curso);
  *            false desliga os nomes (ex.: o mesmo curso duas vezes na tela).
  *
@@ -54,7 +55,7 @@ $fcModalidade = isset($fcCurso['modalidade']) ? trim((string) $fcCurso['modalida
 if ($fcModalidade !== '') {
     $fcMeta[] = mb_strtolower($fcModalidade, 'UTF-8');
 }
-$fcProfessor = isset($fcCurso['professor']) ? trim((string) $fcCurso['professor']) : '';
+$fcProfessor = !empty($ocultarProfessor) ? '' : (isset($fcCurso['professor']) ? trim((string) $fcCurso['professor']) : '');
 $fcTurmas = isset($fcCurso['total_turmas_abertas']) ? (int) $fcCurso['total_turmas_abertas'] : 0;
 if ($fcProfessor !== '') {
     $fcMeta[] = $fcProfessor;
