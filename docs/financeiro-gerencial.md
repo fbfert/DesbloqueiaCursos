@@ -325,6 +325,46 @@ uma decisão do responsável com o contador.
   efetivamente pago e o aviso de que os valores são informativos. "Regerar espelhos" atualiza os
   espelhos do mês depois de uma mudança na tabela ou no perfil, sem duplicar.
 
+## 3.9. Conciliação bancária (fase 10, migration 093)
+
+Financeiro > Conciliação bancária. Serve para conferir se o financeiro do sistema bate com o
+banco.
+
+1. **Importe o extrato** da conta, em OFX (o "extrato para Money/OFX" do internet banking) ou em
+   CSV. O CSV pode ter as colunas `data; descrição; valor`, com valor negativo para saída, ou
+   `data; descrição; crédito; débito`. Reimportar o mesmo extrato não duplica linhas. Duas
+   tarifas iguais no mesmo dia continuam sendo duas linhas.
+2. **Concilie as linhas.** Cada linha pendente mostra como sugestões os lançamentos da mesma conta
+   que estão:
+   - na mesma direção (entrada ou saída);
+   - com até 5 dias de diferença;
+   - ainda não conciliados.
+
+   Marque um ou mais lançamentos cuja soma bata com a linha, por exemplo a baixa somada aos juros.
+   "Conciliar automático" faz isso sozinho quando há exatamente um lançamento com o mesmo valor e
+   até 3 dias de diferença.
+3. **Lance o que falta.** "Lançar a partir da linha" cria o lançamento realizado já conciliado,
+   com a categoria, o centro de custo e o favorecido. Ele respeita o fechamento de período: mês
+   fechado recusa o lançamento.
+4. **Ignore** as linhas que não entram no financeiro, como uma aplicação automática. O motivo é
+   obrigatório.
+5. **Desfazer** volta a linha a pendente e libera o lançamento para outra linha.
+
+**Regras de classificação** (Conciliação > Regras de classificação). Uma regra diz "quando a
+descrição contém X, é despesa ou receita da categoria Y". Por exemplo: "TARIFA" → Tarifas
+bancárias, ou "IOF" → Impostos. Com a regra:
+- a linha mostra a regra que se aplica;
+- "Lançar pelas regras" lança de uma vez as linhas pendentes que têm regra e nenhum lançamento de
+  mesmo valor.
+
+**Resumo do período.** O resumo do extrato mostra:
+- quantas linhas estão pendentes, conciliadas e ignoradas;
+- as entradas e saídas do extrato e as do sistema, pela data de caixa;
+- os lançamentos do sistema que não aparecem no extrato. São candidatos a erro de data, de conta
+  ou de valor.
+
+Uma transferência entre contas é conciliada duas vezes: uma no extrato de cada conta.
+
 ## 4. Plano de contas e código contábil
 
 Financeiro > Plano de contas. As categorias têm até dois níveis, por exemplo "Tecnologia" com a

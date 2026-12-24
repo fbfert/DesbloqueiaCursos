@@ -13,6 +13,7 @@ use App\Services\AjusteRepasseService;
 use App\Services\ContasPagarReceberService;
 use App\Services\FinanceiroGerencialService;
 use App\Services\FinFavorecidoService;
+use App\Services\ConciliacaoService;
 use App\Services\FechamentoService;
 use App\Services\LancamentoAutomaticoService;
 use App\Services\OrcamentoService;
@@ -733,6 +734,138 @@ class FinanceiroGerencialController extends Controller
     }
 
     // ------------------------------------------------------------------
+
+    // ------------------------------------------------------------------
+    // Conciliação bancária (openspec/changes/financeiro-conciliacao)
+    // ------------------------------------------------------------------
+
+    public function conciliacao(Request $request)
+    {
+        $contas = $this->service->listarContas(true);
+        $contaId = (int) $request->query('conta_id', $contas ? $contas[0]['id'] : 0);
+        $filtros = array(
+            'conta_id' => $contaId,
+            'importacao_id' => (int) $request->query('importacao_id', 0),
+            'status' => (string) $request->query('status', 'pendente'),
+            'mes' => (string) $request->query('mes', ''),
+        );
+        $service = new ConciliacaoService();
+        $importacoes = $contaId ? $service->importacoes($contaId) : array();
+        if (!$filtros['importacao_id'] && $filtros['mes'] === '' && $importacoes) {
+            $filtros['importacao_id'] = (int) $importacoes[0]['id'];
+        }
+
+        return $this->view('admin/financeiro/conciliacao/index', array_merge($this->flash('Conciliação bancária'), array(
+            'contas' => $contas,
+            'filtros' => $filtros,
+            'importacoes' => $importacoes,
+            'painel' => $contaId ? $service->painel($filtros) : null,
+            'opcoes' => $this->service->opcoesFormulario(true),
+            'podeGerenciar' => (new RbacService())->userHasPermission((int) Session::get('usuario_id'), 'financeiro.gerenciar'),
+        )));
+    }
+
+    public function conciliacaoImportar(Request $request)
+    {
+        $contaId = (int) $request->input('conta_id', 0);
+        $arquivo = isset($_FILES['extrato']) ? $_FILES['extrato'] : null;
+        if (!$arquivo || empty($arquivo['tmp_name']) || !is_uploaded_file($arquivo['tmp_name']) || (int) $arquivo['error'] !== UPLOAD_ERR_OK) {
+            Session::flash('errors', array('Envie o arquivo do extrato (OFX ou CSV).'));
+            return $this->redirect('/admin/financeiro/conciliacao?conta_id=' . $contaId);
+        }
+        $ext = strtolower(pathinfo((string) $arquivo['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, array('ofx', 'csv', 'txt'), true)) {
+            Session::flash('errors', array('Formato não aceito: use OFX ou CSV.'));
+            return $this->redirect('/admin/financeiro/conciliacao?conta_id=' . $contaId);
+        }
+        $result = (new ConciliacaoService())->importarArquivo($contaId, $arquivo['tmp_name'], basename((string) $arquivo['name']), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        if (empty($result['ok'])) {
+            Session::flash('errors', $result['errors']);
+            return $this->redirect('/admin/financeiro/conciliacao?conta_id=' . $contaId);
+        }
+        $msg = $result['novas'] . ' linha(s) nova(s) importada(s)' . ($result['repetidas'] ? ', ' . $result['repetidas'] . ' já importada(s) antes' : '') . '.';
+        if ($result['invalidas']) {
+            $msg .= ' ' . $result['invalidas'] . ' linha(s) inválida(s) ignorada(s): ' . implode(' ', $result['erros']);
+        }
+        Session::flash('success', $msg);
+
+        return $this->redirect('/admin/financeiro/conciliacao?conta_id=' . $contaId . '&importacao_id=' . (int) $result['importacao_id']);
+    }
+
+    public function conciliacaoAcao(Request $request)
+    {
+        $service = new ConciliacaoService();
+        $acao = (string) $request->input('acao', '');
+        $linhaId = (int) $request->input('linha_id', 0);
+        $u = Session::get('usuario_id');
+        $ip = $request->ip();
+        $ua = $request->userAgent();
+        $contaId = (int) $request->input('conta_id', 0);
+        $importacaoId = (int) $request->input('importacao_id', 0) ?: null;
+        switch ($acao) {
+            case 'conciliar':
+                $lancs = $request->input('lancamentos', array());
+                $this->flashResultado($service->conciliar($linhaId, is_array($lancs) ? $lancs : array($lancs), $u, $ip, $ua), 'Linha conciliada.');
+                break;
+            case 'automatico':
+                $r = $service->conciliarAutomatico($contaId, $importacaoId, $u, $ip, $ua);
+                $this->flashResultado($r, (int) $r['quantidade'] === 1 ? '1 linha conciliada automaticamente.' : (int) $r['quantidade'] . ' linhas conciliadas automaticamente.');
+                break;
+            case 'lancar':
+                $this->flashResultado($service->lancarDaLinha($linhaId, $request->all(), $u, $ip, $ua), 'Lançamento criado e conciliado com a linha.');
+                break;
+            case 'lancar_regras':
+                $r = $service->lancarPelasRegras($contaId, $importacaoId, $u, $ip, $ua);
+                $this->flashResultado($r, (int) $r['quantidade'] === 1 ? '1 linha lançada pelas regras.' : (int) $r['quantidade'] . ' linhas lançadas pelas regras.');
+                break;
+            case 'ignorar':
+                $this->flashResultado($service->ignorar($linhaId, (string) $request->input('motivo', ''), $u, $ip, $ua), 'Linha ignorada.');
+                break;
+            case 'desfazer':
+                $this->flashResultado($service->desfazer($linhaId, $u, $ip, $ua), 'Conciliação desfeita: a linha voltou a pendente.');
+                break;
+            default:
+                Session::flash('errors', array('Ação desconhecida.'));
+        }
+        $volta = (string) $request->input('voltar', '');
+
+        return $this->redirect(strpos($volta, '/admin/financeiro/conciliacao') === 0 ? $volta : '/admin/financeiro/conciliacao?conta_id=' . $contaId);
+    }
+
+    public function conciliacaoRegras(Request $request)
+    {
+        $service = new ConciliacaoService();
+        $id = (int) $request->query('id', 0);
+
+        return $this->view('admin/financeiro/conciliacao/regras', array_merge($this->flash('Regras de conciliação'), array(
+            'regras' => $service->listarRegras(),
+            'regra' => $id ? $service->buscarRegra($id) : null,
+            'opcoes' => $this->service->opcoesFormulario(true),
+            'podeGerenciar' => (new RbacService())->userHasPermission((int) Session::get('usuario_id'), 'financeiro.gerenciar'),
+        )));
+    }
+
+    public function conciliacaoRegraSalvar(Request $request)
+    {
+        $input = $request->all();
+        $result = (new ConciliacaoService())->salvarRegra($input, Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        if (empty($result['ok'])) {
+            Session::flash('errors', $result['errors']);
+            Session::flash('old_input', $input);
+            return $this->redirect('/admin/financeiro/conciliacao/regras' . (!empty($input['id']) ? '?id=' . (int) $input['id'] : ''));
+        }
+        Session::flash('success', 'Regra salva.');
+
+        return $this->redirect('/admin/financeiro/conciliacao/regras');
+    }
+
+    public function conciliacaoRegraExcluir(Request $request)
+    {
+        $result = (new ConciliacaoService())->excluirRegra((int) $request->input('id', 0), (string) $request->input('justificativa', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Regra excluída. Ela está na lixeira.');
+
+        return $this->redirect('/admin/financeiro/conciliacao/regras');
+    }
 
     // ------------------------------------------------------------------
     // Retenções e RPA (openspec/changes/financeiro-rpa-retencoes)

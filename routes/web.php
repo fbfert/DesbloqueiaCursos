@@ -452,6 +452,12 @@ $app->get('/admin/financeiro/taxas/editar', array(AdminFinanceiroGerencialContro
 $app->post('/admin/financeiro/taxas/editar', array(AdminFinanceiroGerencialController::class, 'taxaSalvar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->get('/admin/financeiro/importar-vendas', array(AdminFinanceiroGerencialController::class, 'importarVendas'), array('auth', 'permission:financeiro.ver'));
 $app->post('/admin/financeiro/importar-vendas/lote', array(AdminFinanceiroGerencialController::class, 'importarVendasLote'), array('auth', 'permission:financeiro.gerenciar'));
+$app->get('/admin/financeiro/conciliacao', array(AdminFinanceiroGerencialController::class, 'conciliacao'), array('auth', 'permission:financeiro.ver'));
+$app->post('/admin/financeiro/conciliacao/importar', array(AdminFinanceiroGerencialController::class, 'conciliacaoImportar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/conciliacao/acao', array(AdminFinanceiroGerencialController::class, 'conciliacaoAcao'), array('auth', 'permission:financeiro.gerenciar'));
+$app->get('/admin/financeiro/conciliacao/regras', array(AdminFinanceiroGerencialController::class, 'conciliacaoRegras'), array('auth', 'permission:financeiro.ver'));
+$app->post('/admin/financeiro/conciliacao/regras', array(AdminFinanceiroGerencialController::class, 'conciliacaoRegraSalvar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/conciliacao/regras/excluir', array(AdminFinanceiroGerencialController::class, 'conciliacaoRegraExcluir'), array('auth', 'permission:financeiro.gerenciar'));
 $app->get('/admin/financeiro/retencoes', array(AdminFinanceiroGerencialController::class, 'retencoes'), array('auth', 'permission:financeiro.ver'));
 $app->post('/admin/financeiro/retencoes/regerar', array(AdminFinanceiroGerencialController::class, 'retencoesRegerar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->get('/admin/financeiro/retencoes/tabelas', array(AdminFinanceiroGerencialController::class, 'retencoesTabelas'), array('auth', 'permission:financeiro.ver'));

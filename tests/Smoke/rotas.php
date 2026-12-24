@@ -129,6 +129,8 @@ $rotas = array(
         array('path' => '/admin/financeiro/centros-custo', 'nome' => 'Centros de custo (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fcentros-custo'),
         array('path' => '/admin/financeiro/taxas', 'nome' => 'Taxas dos meios de pagamento (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Ftaxas'),
         array('path' => '/admin/financeiro/importar-vendas', 'nome' => 'Importar vendas antigas (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fimportar-vendas'),
+        array('path' => '/admin/financeiro/conciliacao', 'nome' => 'Conciliação bancária (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fconciliacao'),
+        array('path' => '/admin/financeiro/conciliacao/regras', 'nome' => 'Regras de conciliação (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fconciliacao%2Fregras'),
         array('path' => '/admin/financeiro/retencoes', 'nome' => 'Retenções e RPA (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fretencoes'),
         array('path' => '/admin/financeiro/retencoes/tabelas', 'nome' => 'Tabelas de retenção (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fretencoes%2Ftabelas'),
         array('path' => '/admin/financeiro/fechamento', 'nome' => 'Fechamento de período (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Ffechamento'),
