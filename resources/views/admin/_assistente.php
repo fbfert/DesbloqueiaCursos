@@ -14,10 +14,12 @@ $assistenteVersao = function ($arquivo) {
 ?>
 <link rel="stylesheet" href="/assets/css/admin-assistente.css?v=<?php echo $assistenteVersao('css/admin-assistente.css'); ?>">
 
+<?php if (empty($assistenteSemBotao)): /* o shell do backoffice já põe o botão no topo */ ?>
 <button type="button" class="assistente-botao" id="assistente-botao" aria-controls="assistente-painel" aria-expanded="false">
     <span class="assistente-botao__icone" aria-hidden="true">✦</span>
     <span>Assistente</span>
 </button>
+<?php endif; ?>
 
 <aside class="assistente-painel" id="assistente-painel" aria-label="Assistente de IA" hidden
        data-csrf="<?php echo htmlspecialchars(Csrf::token(), ENT_QUOTES, 'UTF-8'); ?>">

@@ -83,6 +83,8 @@ $shouldLoadConteudoAudio = strpos($requestPath, '/aluno/cursos/conteudo/item') =
     || (strpos($requestPath, '/area-curso') === 0 && !empty($_GET['aula_id']));
 $hidePublicChrome = !empty($hide_public_chrome) || !empty($hidePublicChrome);
 $hidePreFooterMenu = !empty($hide_pre_footer_menu) || !empty($hidePreFooterMenu);
+// Backoffice no caderno (Fichário): admin, por enquanto; revisor e professor entram depois.
+$usaBackofficeCaderno = $isAdmin;
 $scopeClass = $isAdmin ? 'app-admin' : ($isRevisor ? 'app-admin app-revisor' : ($isProfessor ? 'app-professor' : ($isAluno ? 'app-aluno' : 'app-public')));
 $publicMenu = array(
     array('label' => 'Início', 'href' => '/', 'active' => $requestPath === '/'),
@@ -202,6 +204,10 @@ if (!$isAdmin) {
     <?php if ($isAdmin || $isRevisor): ?>
         <link rel="stylesheet" href="/assets/css/admin.css">
     <?php endif; ?>
+    <?php if ($usaBackofficeCaderno): ?>
+        <?php $boCss = BASE_PATH . '/assets/css/backoffice-caderno.css'; ?>
+        <link rel="stylesheet" href="/assets/css/backoffice-caderno.css?v=<?php echo is_file($boCss) ? (int) filemtime($boCss) : 0; ?>">
+    <?php endif; ?>
     <?php if ($isRevisor): ?>
         <link rel="stylesheet" href="/assets/css/conteudo-html-embed.css?v=20260717">
         <script src="/assets/js/conteudo-html-embed.js?v=20260717" defer></script>
@@ -238,7 +244,7 @@ if (!$isAdmin) {
         </style>
     <?php endif; ?>
 </head>
-<body class="<?php echo Helpers::e($scopeClass); ?><?php echo $useFrontendTheme ? ' frontend-theme frontend-template-' . Helpers::e($frontendTemplateVersion) : ''; ?> theme-<?php echo Helpers::e($frontendTemplateVersion); ?><?php echo $isV4Theme ? ' theme-v4-claude dc-v4' : ''; ?>">
+<body class="<?php echo Helpers::e($scopeClass); ?><?php echo $usaBackofficeCaderno ? ' bo-body' : ''; ?><?php echo $useFrontendTheme ? ' frontend-theme frontend-template-' . Helpers::e($frontendTemplateVersion) : ''; ?> theme-<?php echo Helpers::e($frontendTemplateVersion); ?><?php echo $isV4Theme ? ' theme-v4-claude dc-v4' : ''; ?>">
     <?php if ($isAdmin): ?>
         <?php require BASE_PATH . '/resources/views/admin/_shell.php'; ?>
     <?php elseif ($isRevisor): ?>
