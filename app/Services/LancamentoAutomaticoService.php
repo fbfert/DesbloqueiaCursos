@@ -230,6 +230,8 @@ class LancamentoAutomaticoService
 
         $dataPagamento = substr((string) ($pg['data_pagamento'] ?: date('Y-m-d')), 0, 10);
         $competencia = !empty($pg['competencia']) ? (string) $pg['competencia'] : substr($dataPagamento, 0, 7);
+        // Apuração de mês fechado: o pagamento entra no mês em que foi feito (financeiro-fechamento, D4).
+        $competencia = FechamentoService::competenciaDestino($competencia, $dataPagamento);
 
         return $this->lancamentoModel->createIdempotente(array(
             'tipo' => 'despesa',

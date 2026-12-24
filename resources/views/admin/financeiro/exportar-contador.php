@@ -26,6 +26,7 @@
         <div class="cta-group full">
             <button type="submit" class="button-link button-link--primary">Baixar CSV</button>
             <a class="button-link button-link--ghost" href="/admin/financeiro/categorias">Conferir códigos contábeis</a>
+            <a class="button-link button-link--ghost" href="/admin/financeiro/fechamento">Pacote do mês (ZIP com notas)</a>
         </div>
     </form>
 </section>

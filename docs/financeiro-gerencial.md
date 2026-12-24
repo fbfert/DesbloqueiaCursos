@@ -261,6 +261,31 @@ O valor do ajuste é a parte líquida dele naquela venda.
   - ao salvar uma despesa que faz a categoria passar do orçamento, a mensagem avisa. O lançamento
     é salvo mesmo assim.
 
+## 3.7. Fechamento de período e pacote do contador (fase 8, migration 091)
+
+- **Fechar o mês** (Financeiro > Fechamento): depois que o contador recebe o mês, feche-o.
+  - A tela mostra os últimos 12 meses, cada um com a situação, os lançamentos, o resultado e os
+    anexos.
+  - Ela avisa quando há pedidos confirmados sem lançamento: sincronize antes de fechar.
+  - Fechar e reabrir ficam na auditoria. A reabertura exige justificativa.
+- **O que a trava faz:** num mês fechado, nenhum lançamento **realizado** com competência ou data
+  de caixa nesse mês pode ser criado, editado, reclassificado ou excluído. Isso vale também para:
+  - as baixas;
+  - "Desfazer baixa";
+  - as vendas, taxas e estornos automáticos. A venda que ficar de fora aparece como pendência de
+    sincronização.
+
+  Para corrigir um mês fechado, faça um lançamento de ajuste num mês aberto, ou reabra o mês.
+- **O que continua livre:** as contas previstas continuam editáveis. O pagamento de uma conta ou de
+  um repasse de mês fechado entra na competência do mês do pagamento.
+- **Pacote do contador** ("Baixar pacote", para qualquer mês): um ZIP com
+  - os lançamentos por competência e os lançamentos por caixa (os mesmos CSVs da exportação);
+  - a DRE do mês;
+  - a pasta `anexos/`, com as notas e os comprovantes;
+  - o arquivo `anexos/indice.csv`, que liga cada arquivo ao ID do lançamento.
+
+  É preciso a extensão zip do PHP. Sem ela, a tela avisa e só a exportação em CSV fica disponível.
+
 ## 4. Plano de contas e código contábil
 
 Financeiro > Plano de contas. As categorias têm até dois níveis, por exemplo "Tecnologia" com a

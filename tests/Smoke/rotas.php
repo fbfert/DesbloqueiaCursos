@@ -129,6 +129,7 @@ $rotas = array(
         array('path' => '/admin/financeiro/centros-custo', 'nome' => 'Centros de custo (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fcentros-custo'),
         array('path' => '/admin/financeiro/taxas', 'nome' => 'Taxas dos meios de pagamento (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Ftaxas'),
         array('path' => '/admin/financeiro/importar-vendas', 'nome' => 'Importar vendas antigas (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fimportar-vendas'),
+        array('path' => '/admin/financeiro/fechamento', 'nome' => 'Fechamento de período (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Ffechamento'),
         array('path' => '/admin/financeiro/exportar-contador', 'nome' => 'Exportação para o contador (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fexportar-contador'),
         array('path' => '/admin/financeiro/favorecidos', 'nome' => 'Fornecedores e favorecidos (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Ffavorecidos'),
         array('path' => '/admin/financeiro/agenda', 'nome' => 'Contas a pagar e a receber (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fagenda'),

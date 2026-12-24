@@ -13,6 +13,7 @@ use App\Services\AjusteRepasseService;
 use App\Services\ContasPagarReceberService;
 use App\Services\FinanceiroGerencialService;
 use App\Services\FinFavorecidoService;
+use App\Services\FechamentoService;
 use App\Services\LancamentoAutomaticoService;
 use App\Services\OrcamentoService;
 use App\Services\RbacService;
@@ -726,6 +727,69 @@ class FinanceiroGerencialController extends Controller
         return new StreamedResponse($resultado['linhas'], 200, array(
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $resultado['filename'] . '"',
+            'Cache-Control' => 'no-store',
+        ));
+    }
+
+    // ------------------------------------------------------------------
+
+    // ------------------------------------------------------------------
+    // Fechamento de período (openspec/changes/financeiro-fechamento)
+    // ------------------------------------------------------------------
+
+    public function fechamento(Request $request)
+    {
+        return $this->view('admin/financeiro/fechamento', array_merge($this->flash('Fechamento de período'), array(
+            'meses' => (new FechamentoService())->listarMeses(12),
+            'podeGerenciar' => (new RbacService())->userHasPermission((int) Session::get('usuario_id'), 'financeiro.gerenciar'),
+            'zipDisponivel' => class_exists('ZipArchive'),
+        )));
+    }
+
+    public function fechamentoFechar(Request $request)
+    {
+        $competencia = (string) $request->input('competencia', '');
+        $result = (new FechamentoService())->fechar($competencia, (string) $request->input('observacao', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Mês ' . substr($competencia, 5, 2) . '/' . substr($competencia, 0, 4) . ' fechado. Os lançamentos realizados dele não podem mais ser alterados.');
+
+        return $this->redirect('/admin/financeiro/fechamento');
+    }
+
+    public function fechamentoReabrir(Request $request)
+    {
+        $competencia = (string) $request->input('competencia', '');
+        $result = (new FechamentoService())->reabrir($competencia, (string) $request->input('justificativa', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Mês ' . substr($competencia, 5, 2) . '/' . substr($competencia, 0, 4) . ' reaberto.');
+
+        return $this->redirect('/admin/financeiro/fechamento');
+    }
+
+    public function fechamentoPacote(Request $request)
+    {
+        $result = (new FechamentoService())->gerarPacote((string) $request->query('competencia', ''));
+        if (empty($result['ok'])) {
+            Session::flash('errors', $result['errors']);
+            return $this->redirect('/admin/financeiro/fechamento');
+        }
+        $caminho = $result['caminho'];
+        $partes = (function () use ($caminho) {
+            $h = fopen($caminho, 'rb');
+            try {
+                while ($h && !feof($h)) {
+                    yield fread($h, 65536);
+                }
+            } finally {
+                if ($h) {
+                    fclose($h);
+                }
+                @unlink($caminho);
+            }
+        })();
+
+        return new StreamedResponse($partes, 200, array(
+            'Content-Type' => 'application/zip',
+            'Content-Disposition' => 'attachment; filename="' . $result['nome'] . '"',
+            'Content-Length' => (string) filesize($caminho),
             'Cache-Control' => 'no-store',
         ));
     }

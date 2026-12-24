@@ -192,7 +192,8 @@ class ContasPagarReceberService
             $obs = trim((string) (isset($data['descricao']) ? $data['descricao'] : ''));
 
             $baixaId = $this->lancamentoModel->create(array_merge($comum, array(
-                'competencia' => $p['competencia'],
+                // Competência fechada: a baixa vai para o mês do pagamento (financeiro-fechamento, D4).
+                'competencia' => FechamentoService::competenciaDestino($p['competencia'], $dataPagamento),
                 'valor' => round($principal - $desconto, 2),
                 'desconto' => $desconto > 0 ? $desconto : null,
                 'categoria_id' => $p['categoria_id'],

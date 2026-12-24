@@ -452,6 +452,10 @@ $app->get('/admin/financeiro/taxas/editar', array(AdminFinanceiroGerencialContro
 $app->post('/admin/financeiro/taxas/editar', array(AdminFinanceiroGerencialController::class, 'taxaSalvar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->get('/admin/financeiro/importar-vendas', array(AdminFinanceiroGerencialController::class, 'importarVendas'), array('auth', 'permission:financeiro.ver'));
 $app->post('/admin/financeiro/importar-vendas/lote', array(AdminFinanceiroGerencialController::class, 'importarVendasLote'), array('auth', 'permission:financeiro.gerenciar'));
+$app->get('/admin/financeiro/fechamento', array(AdminFinanceiroGerencialController::class, 'fechamento'), array('auth', 'permission:financeiro.ver'));
+$app->post('/admin/financeiro/fechamento/fechar', array(AdminFinanceiroGerencialController::class, 'fechamentoFechar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/fechamento/reabrir', array(AdminFinanceiroGerencialController::class, 'fechamentoReabrir'), array('auth', 'permission:financeiro.gerenciar'));
+$app->get('/admin/financeiro/fechamento/pacote', array(AdminFinanceiroGerencialController::class, 'fechamentoPacote'), array('auth', 'permission:financeiro.ver'));
 $app->get('/admin/financeiro/exportar-contador', array(AdminFinanceiroGerencialController::class, 'exportarContador'), array('auth', 'permission:financeiro.ver'));
 // Financeiro gerencial, fase 2 (openspec/changes/financeiro-favorecidos).
 $app->get('/admin/financeiro/favorecidos', array(AdminFinanceiroGerencialController::class, 'favorecidos'), array('auth', 'permission:financeiro.ver'));

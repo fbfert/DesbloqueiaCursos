@@ -559,6 +559,16 @@ class FinanceiroGerencialService
         if ($erros) {
             return array('ok' => false, 'errors' => array_values(array_unique($erros)), 'id' => $id);
         }
+        if (!$previsto) {
+            // Fechamento de período (financeiro-fechamento, D3): mensagem antes de gravar.
+            $fechado = $atual ? FechamentoService::mesFechadoDaLinha($atual) : null;
+            if ($fechado === null) {
+                $fechado = FechamentoService::mesFechadoDaLinha(array('status' => 'realizado') + $payload);
+            }
+            if ($fechado !== null) {
+                return array('ok' => false, 'errors' => array(PeriodoFechadoException::para($fechado)->getMessage()), 'id' => $id);
+            }
+        }
 
         if ($previsto && !$comBaixa) {
             $payload['valor_original'] = $payload['valor'];
@@ -763,6 +773,10 @@ class FinanceiroGerencialService
     private function reclassificar(array $atual, array $data, $actorUserId, $ip, $ua)
     {
         $id = (int) $atual['id'];
+        $fechado = FechamentoService::mesFechadoDaLinha($atual);
+        if ($fechado !== null) {
+            return array('ok' => false, 'errors' => array(PeriodoFechadoException::para($fechado)->getMessage()), 'id' => $id);
+        }
 
         foreach (array('valor', 'data_caixa', 'competencia', 'conta_id', 'tipo') as $campo) {
             if (!array_key_exists($campo, $data) || $data[$campo] === '' || $data[$campo] === null) {
@@ -821,6 +835,10 @@ class FinanceiroGerencialService
         }
         if (trim((string) $justificativa) === '') {
             return array('ok' => false, 'message' => 'Informe a justificativa da exclusão.');
+        }
+        $fechado = FechamentoService::mesFechadoDaLinha($lancamento);
+        if ($fechado !== null) {
+            return array('ok' => false, 'message' => PeriodoFechadoException::para($fechado)->getMessage());
         }
 
         $this->trashService->record('fin_lancamento', $id, $justificativa, $lancamento, $actorUserId, $ip, $ua);

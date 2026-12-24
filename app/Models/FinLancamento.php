@@ -37,6 +37,8 @@ class FinLancamento
 
     public function create(array $data)
     {
+        // Fechamento de período (openspec/changes/financeiro-fechamento, D2): rede de segurança.
+        \App\Services\FechamentoService::exigirAberto($data + array('status' => 'realizado'));
         $valores = array();
         foreach (self::COLUNAS as $coluna) {
             $valores[$coluna] = array_key_exists($coluna, $data) ? $data[$coluna] : null;
@@ -82,6 +84,11 @@ class FinLancamento
 
     public function update($id, array $data)
     {
+        $atual = $this->findById($id);
+        if ($atual) {
+            \App\Services\FechamentoService::exigirAberto($atual);
+            \App\Services\FechamentoService::exigirAberto(array_merge($atual, $data));
+        }
         $permitidas = array(
             'tipo', 'data_caixa', 'competencia', 'valor', 'conta_id', 'conta_destino_id', 'categoria_id',
             'centro_custo_id', 'curso_evento_id', 'turma_id', 'favorecido_id', 'numero_documento', 'descricao',
@@ -107,6 +114,10 @@ class FinLancamento
 
     public function softDelete($id)
     {
+        $atual = $this->findById($id);
+        if ($atual) {
+            \App\Services\FechamentoService::exigirAberto($atual);
+        }
         $stmt = Database::connection()->prepare('UPDATE fin_lancamentos SET deleted_at = NOW(), updated_at = NOW() WHERE id = :id');
         $stmt->execute(array('id' => (int) $id));
     }

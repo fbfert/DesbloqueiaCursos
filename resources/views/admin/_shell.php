@@ -79,6 +79,7 @@ $menu = array(
         array('label' => 'Centros de custo', 'href' => '/admin/financeiro/centros-custo', 'icon' => '◧', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Taxas de pagamento', 'href' => '/admin/financeiro/taxas', 'icon' => '%', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Importar vendas', 'href' => '/admin/financeiro/importar-vendas', 'icon' => '⤓', 'permissions_any' => array('financeiro.gerenciar')),
+        array('label' => 'Fechamento', 'href' => '/admin/financeiro/fechamento', 'icon' => '🔒', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Exportar para o contador', 'href' => '/admin/financeiro/exportar-contador', 'icon' => '⤒', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Repasses', 'href' => '/admin/financeiro/repasses', 'icon' => '↻', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Rateios', 'href' => '/admin/rateios', 'icon' => '≋', 'permissions_any' => array('financeiro.ver')),
