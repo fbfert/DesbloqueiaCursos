@@ -13,6 +13,7 @@ use App\Services\ContasPagarReceberService;
 use App\Services\FinanceiroGerencialService;
 use App\Services\FinFavorecidoService;
 use App\Services\LancamentoAutomaticoService;
+use App\Services\RelatorioFinanceiroService;
 
 /**
  * Telas do financeiro gerencial (openspec/changes/financeiro-gerencial-base, D7): lançamentos,
@@ -458,6 +459,46 @@ class FinanceiroGerencialController extends Controller
         $this->flashResultado($result, 'Recorrência excluída. As contas em aberto dela foram canceladas.');
 
         return $this->redirect('/admin/financeiro/recorrencias');
+    }
+
+    // ------------------------------------------------------------------
+    // Relatórios (openspec/changes/financeiro-relatorios)
+    // ------------------------------------------------------------------
+
+    public function relatorioDre(Request $request)
+    {
+        $svc = new RelatorioFinanceiroService();
+        $dre = $svc->dre((string) $request->query('inicio', ''), (string) $request->query('fim', ''));
+        if ((string) $request->query('formato', '') === 'csv') {
+            return new StreamedResponse($svc->dreCsv($dre), 200, array(
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => 'attachment; filename="dre-' . $dre['periodo']['inicio'] . '-a-' . $dre['periodo']['fim'] . '.csv"',
+                'Cache-Control' => 'no-store',
+            ));
+        }
+
+        return $this->view('admin/financeiro/relatorios/dre', array_merge($this->flash('DRE gerencial'), array('dre' => $dre, 'aba' => 'dre')));
+    }
+
+    public function relatorioFluxo(Request $request)
+    {
+        $fluxo = (new RelatorioFinanceiroService())->fluxoCaixa((string) $request->query('inicio', ''), (string) $request->query('fim', ''));
+
+        return $this->view('admin/financeiro/relatorios/fluxo-caixa', array_merge($this->flash('Fluxo de caixa'), array('fluxo' => $fluxo, 'aba' => 'fluxo')));
+    }
+
+    public function relatorioCursos(Request $request)
+    {
+        $r = (new RelatorioFinanceiroService())->resultadoPorCurso((string) $request->query('inicio', ''), (string) $request->query('fim', ''));
+
+        return $this->view('admin/financeiro/relatorios/cursos', array_merge($this->flash('Resultado por curso'), array('relatorio' => $r, 'aba' => 'cursos')));
+    }
+
+    public function relatorioCentros(Request $request)
+    {
+        $r = (new RelatorioFinanceiroService())->resultadoPorCentro((string) $request->query('inicio', ''), (string) $request->query('fim', ''));
+
+        return $this->view('admin/financeiro/relatorios/centros-custo', array_merge($this->flash('Resultado por centro de custo'), array('relatorio' => $r, 'aba' => 'centros')));
     }
 
     // ------------------------------------------------------------------

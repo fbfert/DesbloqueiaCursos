@@ -180,6 +180,8 @@ $categoriasOptions = isset($financeiroOptions['categorias']) && is_array($financ
         </div>
     </section>
 
+    <?php $serie = isset($gerencial['serie']) ? $gerencial['serie'] : array(); require __DIR__ . '/_grafico-resultado.php'; ?>
+
     <?php $pendenciasEstorno = isset($pendencias_estorno) && is_array($pendencias_estorno) ? $pendencias_estorno : array(); ?>
     <?php if (!empty($pendenciasEstorno)): ?>
     <section class="admin-section">

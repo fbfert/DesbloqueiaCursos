@@ -153,6 +153,39 @@ Fica em Financeiro > **Contas a pagar e a receber**, com as abas "A pagar" e "A 
 O painel `/admin/financeiro` mostra as contas a pagar vencidas, as que vencem em 7 dias e as
 contas a receber vencidas, com links para a lista.
 
+## 3.3. Relatórios (fase 6, sem migration)
+
+Os relatórios ficam em Financeiro > **Relatórios**, em abas. Todos permitem escolher o período, com
+no máximo 12 meses, e podem ser impressos.
+
+- **DRE gerencial:** o resultado por competência, com uma coluna por mês. A estrutura é:
+  - Receita bruta;
+  - Deduções (estornos);
+  - Receita líquida;
+  - Custos diretos (taxas, repasses);
+  - Lucro bruto;
+  - Despesas operacionais;
+  - Resultado operacional;
+  - Resultado financeiro (juros e rendimentos);
+  - Resultado antes dos impostos;
+  - Impostos sobre o lucro;
+  - Resultado líquido.
+
+  A DRE mostra também a margem líquida e pode ser baixada em CSV. Cada categoria cai na linha do
+  "grupo da DRE" escolhido no plano de contas. Só entram os lançamentos realizados: contas em aberto
+  e transferências ficam de fora.
+- **Fluxo de caixa previsto x realizado:** o saldo inicial, as entradas e saídas realizadas, as
+  previstas (contas a pagar e a receber em aberto) e o saldo final projetado de cada mês.
+  - O padrão vai de 3 meses atrás a 3 meses à frente.
+  - As contas vencidas e ainda em aberto entram no mês atual.
+  - Um saldo final negativo aparece marcado como "caixa negativo".
+- **Por curso:** receitas, despesas, resultado e margem de cada curso/evento, com a abertura por
+  turma. A linha "Sem curso" reúne as despesas gerais, e por isso o total bate com a DRE.
+- **Por centro de custo:** onde o dinheiro é gasto, com a participação de cada centro nas despesas.
+
+O painel `/admin/financeiro` ganhou o gráfico "Receitas x despesas nos últimos 6 meses". Passe o
+mouse sobre uma barra para ver o valor. Abaixo do gráfico há uma tabela com os mesmos números.
+
 ## 4. Plano de contas e código contábil
 
 Financeiro > Plano de contas. As categorias têm até dois níveis, por exemplo "Tecnologia" com a

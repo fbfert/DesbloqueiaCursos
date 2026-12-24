@@ -466,6 +466,10 @@ $app->get('/admin/financeiro/agenda/baixar', array(AdminFinanceiroGerencialContr
 $app->post('/admin/financeiro/agenda/baixar', array(AdminFinanceiroGerencialController::class, 'agendaBaixarSalvar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->post('/admin/financeiro/agenda/desfazer-baixa', array(AdminFinanceiroGerencialController::class, 'agendaDesfazerBaixa'), array('auth', 'permission:financeiro.gerenciar'));
 $app->post('/admin/financeiro/agenda/cancelar', array(AdminFinanceiroGerencialController::class, 'agendaCancelar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->get('/admin/financeiro/relatorios/dre', array(AdminFinanceiroGerencialController::class, 'relatorioDre'), array('auth', 'permission:financeiro.ver'));
+$app->get('/admin/financeiro/relatorios/fluxo-caixa', array(AdminFinanceiroGerencialController::class, 'relatorioFluxo'), array('auth', 'permission:financeiro.ver'));
+$app->get('/admin/financeiro/relatorios/cursos', array(AdminFinanceiroGerencialController::class, 'relatorioCursos'), array('auth', 'permission:financeiro.ver'));
+$app->get('/admin/financeiro/relatorios/centros-custo', array(AdminFinanceiroGerencialController::class, 'relatorioCentros'), array('auth', 'permission:financeiro.ver'));
 $app->get('/admin/financeiro/recorrencias', array(AdminFinanceiroGerencialController::class, 'recorrencias'), array('auth', 'permission:financeiro.ver'));
 $app->get('/admin/financeiro/recorrencias/criar', array(AdminFinanceiroGerencialController::class, 'recorrenciaCriar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->post('/admin/financeiro/recorrencias/criar', array(AdminFinanceiroGerencialController::class, 'recorrenciaSalvar'), array('auth', 'permission:financeiro.gerenciar'));

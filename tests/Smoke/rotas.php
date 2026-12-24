@@ -133,6 +133,8 @@ $rotas = array(
         array('path' => '/admin/financeiro/favorecidos', 'nome' => 'Fornecedores e favorecidos (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Ffavorecidos'),
         array('path' => '/admin/financeiro/agenda', 'nome' => 'Contas a pagar e a receber (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fagenda'),
         array('path' => '/admin/financeiro/recorrencias', 'nome' => 'Recorrências financeiras (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Frecorrencias'),
+        array('path' => '/admin/financeiro/relatorios/dre', 'nome' => 'DRE gerencial (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Frelatorios%2Fdre'),
+        array('path' => '/admin/financeiro/relatorios/fluxo-caixa', 'nome' => 'Fluxo de caixa (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Frelatorios%2Ffluxo-caixa'),
     ),
 
     // ---------------------------------------------------------------------
