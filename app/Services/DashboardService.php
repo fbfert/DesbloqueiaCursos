@@ -537,6 +537,12 @@ class DashboardService
         );
     }
 
+    /** Comprovantes PIX esperando análise (usado pelo sino do backoffice). */
+    public function contarPixEmAnalise()
+    {
+        return $this->countPixInAnalysis();
+    }
+
     private function countPixInAnalysis()
     {
         return (int) $this->queryValue(

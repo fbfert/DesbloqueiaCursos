@@ -41,7 +41,7 @@ use App\Controllers\Admin\PedidosController;
 use App\Controllers\Admin\InscricoesController;
 use App\Controllers\Admin\AcademicoController as AdminAcademicoController;
 use App\Controllers\Admin\CursosController as AdminCursosController;
-use App\Controllers\Admin\ManualController as AdminManualController;
+use App\Controllers\Admin\ManualController as AdminManualController;use App\Controllers\Admin\PendenciasController as AdminPendenciasController;
 use App\Controllers\Admin\AssistenteController as AdminAssistenteController;
 use App\Controllers\Admin\AvisoController as AdminAvisoController;
 use App\Controllers\Admin\PaginasController as AdminPaginasController;
@@ -258,7 +258,7 @@ $app->post('/esqueci-minha-senha/redefinir', array(AuthController::class, 'reset
 $app->get('/admin/rbac', array(RbacController::class, 'index'), array('auth', 'permission:rbac.dashboard.ver'));
 $app->get('/admin', array(AdminDashboardController::class, 'index'), array('auth'));
 $app->get('/admin/dashboard', array(AdminDashboardController::class, 'index'), array('auth'));
-$app->get('/admin/manual', array(AdminManualController::class, 'index'), array('auth'));
+$app->get('/admin/manual', array(AdminManualController::class, 'index'), array('auth'));$app->get('/admin/pendencias/resumo', array(AdminPendenciasController::class, 'resumo'), array('auth'));
 $app->get('/admin/manual/{capitulo}', array(AdminManualController::class, 'show'), array('auth'));
 $app->get('/admin/assistente/conversa', array(AdminAssistenteController::class, 'conversa'), array('auth', 'permission:assistente.usar'));
 $app->post('/admin/assistente/mensagem', array(AdminAssistenteController::class, 'mensagem'), array('auth', 'permission:assistente.usar'));

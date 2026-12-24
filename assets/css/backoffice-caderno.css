@@ -504,3 +504,24 @@ body.bo-body .bo-conteudo :where(small.muted, .field-help, .form-help) { font: 4
 @media (max-width: 900px) {
     .bo-body .admin-page__header { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 }
+
+/* ---- busca rápida (Ctrl+K) ---- */
+.bo-paleta { position: fixed; inset: 0; z-index: 100; display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; background: rgba(34,16,74,.32); }
+.bo-paleta[hidden] { display: none; }
+.bo-paleta__folha {
+    width: min(620px, 100%); max-height: 70vh; display: flex; flex-direction: column;
+    background: var(--papel); border-radius: 10px; box-shadow: 0 24px 60px -20px rgba(34,16,74,.6); overflow: hidden;
+    background-image: linear-gradient(90deg, transparent 38px, var(--margem) 38px 39.5px, transparent 39.5px);
+}
+.bo-paleta__campo { display: flex; align-items: center; gap: 10px; padding: 14px 18px 12px 52px; border-bottom: 2px solid var(--pauta); color: var(--texto2); }
+.bo-paleta__campo input { flex: 1; border: 0; background: transparent; font: 500 18px var(--sans); color: var(--violeta); outline: none; min-height: 0; padding: 0; }
+.bo-paleta__lista { list-style: none; margin: 0; padding: 6px 8px 6px 46px; overflow-y: auto; }
+.bo-paleta__grupo { padding: 10px 10px 2px; font: 400 13px var(--mao); color: var(--tinta); }
+.bo-paleta__item a { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 8px; color: var(--violeta); text-decoration: none; }
+.bo-paleta__item a b { font-weight: 600; }
+.bo-paleta__item a span { color: var(--texto2); font-size: 12.5px; white-space: nowrap; }
+.bo-paleta__item.is-ativo a { background: linear-gradient(90deg, rgba(255,140,40,.24), rgba(255,140,40,.06)); }
+.bo-paleta__vazio { padding: 14px 10px; color: var(--texto2); font: 400 15px var(--mao); }
+.bo-paleta__dica { margin: 0; padding: 8px 18px 10px 52px; border-top: 1px dashed var(--linha); color: var(--apagado); font-size: 12px; }
+html.bo-paleta-aberta { overflow: hidden; }
+.bo-body .bo-paleta__campo input, .bo-body .bo-paleta__campo input:focus { border: 0; box-shadow: none; background: transparent; outline: none; }

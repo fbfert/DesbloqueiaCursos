@@ -152,6 +152,51 @@ class PainelAdminService
         return $itens;
     }
 
+    /**
+     * Pendências urgentes para o sino do topo do backoffice.
+     *
+     * Fica 5 minutos em cache na sessão, para o sino não refazer as consultas
+     * do painel a cada tela aberta.
+     *
+     * @return array{total: int, itens: array}
+     */
+    public function resumoUrgente($usuarioId)
+    {
+        $usuarioId = (int) $usuarioId;
+        $chave = 'bo_pendencias_' . $usuarioId;
+        $guardado = isset($_SESSION[$chave]) ? $_SESSION[$chave] : null;
+        if (is_array($guardado) && isset($guardado['em'], $guardado['dados']) && time() - (int) $guardado['em'] <= 300) {
+            return $guardado['dados'];
+        }
+
+        $itens = array();
+        $total = 0;
+        foreach ($this->calcularPendencias($usuarioId) as $item) {
+            if ($item['nivel'] !== 'urgente') {
+                continue;
+            }
+            $itens[] = array('quantidade' => (int) $item['quantidade'], 'titulo' => (string) $item['titulo'], 'href' => (string) $item['href']);
+            $total += (int) $item['quantidade'];
+        }
+
+        $dados = array('total' => $total, 'itens' => $itens);
+        $_SESSION[$chave] = array('em' => time(), 'dados' => $dados);
+
+        return $dados;
+    }
+
+    /** Pendências do painel sem os cálculos pesados que só o painel usa. */
+    protected function calcularPendencias($usuarioId)
+    {
+        $permissoes = $this->permissoes($usuarioId);
+        $cards = array();
+        if (!empty($permissoes['pedidos'])) {
+            $cards[] = array('label' => 'Comprovantes em análise', 'value' => (new DashboardService())->contarPixEmAnalise());
+        }
+
+        return $this->pendencias($permissoes, $cards, 0);
+    }
+
     private function bloco($nome, callable $fn)
     {
         try {

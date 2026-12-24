@@ -151,4 +151,56 @@ it('indicadores e série têm o formato esperado', function () {
     expect($serie[11]['mes'])->toBe(date('Y-m'));
 });
 
+describe('Sino de pendências (resumoUrgente)');
+
+/** Painel com pendências fixas e contador de cálculos. */
+class PainelSinoFalso extends PainelAdminService
+{
+    public $calculos = 0;
+
+    protected function calcularPendencias($usuarioId)
+    {
+        $this->calculos++;
+        return array(
+            array('quantidade' => 2, 'titulo' => 'Comprovantes PIX para analisar', 'detalhe' => '', 'href' => '/admin/comprovantes-pix', 'nivel' => 'urgente'),
+            array('quantidade' => 3, 'titulo' => 'Contas a pagar vencidas', 'detalhe' => '', 'href' => '/admin/financeiro/agenda', 'nivel' => 'urgente'),
+            array('quantidade' => 6, 'titulo' => 'Pedidos pendentes', 'detalhe' => '', 'href' => '/admin/pedidos', 'nivel' => 'aviso'),
+        );
+    }
+}
+
+it('resumoUrgente conta só urgentes', function () {
+    $_SESSION = array();
+    $s = new PainelSinoFalso(new RbacFalso(array(), true));
+    $r = $s->resumoUrgente(77);
+    expect($r['total'])->toBe(5);
+    expect(count($r['itens']))->toBe(2);
+    expect($r['itens'][0]['href'])->toBe('/admin/comprovantes-pix');
+    expect(array_keys($r['itens'][0]))->toBe(array('quantidade', 'titulo', 'href'));
+});
+
+it('resumoUrgente usa o cache da sessão por 5 minutos', function () {
+    $_SESSION = array();
+    $s = new PainelSinoFalso(new RbacFalso(array(), true));
+    $s->resumoUrgente(77);
+    $s->resumoUrgente(77);
+    expect($s->calculos)->toBe(1);
+    $_SESSION['bo_pendencias_77']['em'] = time() - 301;
+    $s->resumoUrgente(77);
+    expect($s->calculos)->toBe(2);
+});
+
+it('resumoUrgente real roda sem erro e só traz urgentes', function () {
+    $_SESSION = array();
+    $s = new PainelAdminService(new RbacFalso(array(), true));
+    $r = $s->resumoUrgente(1);
+    expect(is_int($r['total']))->toBeTrue();
+    $soma = 0;
+    foreach ($r['itens'] as $i) {
+        $soma += $i['quantidade'];
+        expect(strpos($i['href'], '/admin/'))->toBe(0);
+    }
+    expect($soma)->toBe($r['total']);
+});
+
 exit(testes_resumo());
