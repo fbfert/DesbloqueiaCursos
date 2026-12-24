@@ -51,7 +51,7 @@ class CsrfMiddleware implements MiddlewareInterface
         // Rotas de API respondem JSON. Redirecionar aqui faria o fetch() do
         // cliente receber 200 com HTML e interpretar a falha de CSRF como
         // sucesso. O comportamento web (flash + redirect) segue intacto.
-        if (strpos($request->path(), '/api/') === 0) {
+        if (strpos($request->path(), '/api/') === 0 || strpos($request->path(), '/admin/assistente/') === 0) {
             return Response::json(array(
                 'ok' => false,
                 'erro' => 'csrf_invalido',

@@ -310,3 +310,36 @@ $pronta = $chaveOk && $modeloAtual !== '';
         <div class="ni-ajuda">Faz uma chamada mínima ao provedor. Gasta alguns tokens — é a única forma honesta de saber se a chave funciona.</div>
     </form>
 <?php endif; ?>
+
+<?php
+$assistenteServico = new \App\Services\AssistenteAdminService();
+$assistenteCfg = $assistenteServico->configuracao();
+$assistenteGasto = $assistenteServico->gastoDoMes();
+?>
+<form method="post" action="/admin/tutor-norminha/ia/assistente" class="admin-form" id="assistente-admin" style="margin-top: 28px;">
+    <?php echo $csrfField; ?>
+    <div class="ni-secao">
+        <h2>Assistente do admin</h2>
+        <div class="ni-ajuda" style="margin-bottom: 12px;">
+            O assistente lateral do admin usa a mesma chave e o mesmo modelo acima, mas tem liga/desliga
+            e teto próprios: o uso no admin não consome o teto da Norminha dos alunos, e vice-versa.
+            Só quem tem a permissão <code>assistente.usar</code> vê o assistente.
+        </div>
+        <div class="ni-campo">
+            <label style="display: inline-flex; align-items: center; gap: 8px;">
+                <input type="checkbox" name="assistente_admin_ativo" value="1" style="width: auto; margin: 0;" <?php echo $assistenteCfg['ativo'] ? 'checked' : ''; ?>>
+                Assistente ligado
+            </label>
+        </div>
+        <div class="ni-campo">
+            <label for="ni-assistente-teto">Limite em dólares por mês</label>
+            <input type="number" id="ni-assistente-teto" name="assistente_admin_teto_usd" min="0" max="1000" step="0.01"
+                   value="<?php echo Helpers::e(number_format($assistenteCfg['teto_usd'], 2, '.', '')); ?>">
+            <div class="ni-ajuda">
+                Gasto do assistente neste mês: <strong><?php echo Helpers::e($usd($assistenteGasto)); ?></strong>.
+                Ao atingir o teto, o assistente avisa e para de responder até o mês seguinte. Use <code>0</code> para não ter teto.
+            </div>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Salvar assistente</button>
+</form>

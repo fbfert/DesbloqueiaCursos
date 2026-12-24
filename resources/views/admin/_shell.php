@@ -235,6 +235,18 @@ if (!empty($title)) {
         </main>
     </div>
 </div>
+<?php
+$assistenteVisivel = false;
+try {
+    $assistenteVisivel = (new \App\Services\AssistenteAdminService($rbacService))->podeUsar($usuarioId);
+} catch (\Throwable $e) {
+    // Sem a migration 094 ou sem banco, o admin segue sem o assistente.
+    $assistenteVisivel = false;
+}
+if ($assistenteVisivel) {
+    require BASE_PATH . '/resources/views/admin/_assistente.php';
+}
+?>
 <script>
     (function () {
         var shell = document.getElementById('admin-shell');

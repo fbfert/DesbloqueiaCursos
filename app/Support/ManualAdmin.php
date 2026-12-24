@@ -98,6 +98,11 @@ class ManualAdmin
                 'permissoes' => array('conteudo.ver'),
                 'rotas' => array('/admin/tutor-norminha'),
             ),
+            'assistente' => array(
+                'titulo' => 'Assistente de IA do admin',
+                'permissoes' => array('assistente.usar', 'conteudo.ver'),
+                'rotas' => array('/admin/assistente'),
+            ),
             'lixeira-auditoria' => array(
                 'titulo' => 'Lixeira, auditoria e histórico',
                 'permissoes' => array(),

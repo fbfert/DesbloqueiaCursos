@@ -117,6 +117,7 @@ $rotas = array(
         array('path' => '/admin/revisoes', 'nome' => 'Fila de revisões (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Frevisoes'),
         array('path' => '/admin/manual', 'nome' => 'Manual do admin', 'destino' => '/v2/login?redirect=%2Fadmin%2Fmanual'),
         array('path' => '/admin/manual/financeiro', 'nome' => 'Manual do admin: capítulo', 'destino' => '/v2/login?redirect=%2Fadmin%2Fmanual%2Ffinanceiro'),
+        array('path' => '/admin/assistente/conversa', 'nome' => 'Assistente do admin: conversa', 'destino' => '/v2/login?redirect=%2Fadmin%2Fassistente%2Fconversa'),
         array('path' => '/admin/certificados/retidos', 'nome' => 'Certificados aguardando CPF (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Fcertificados%2Fretidos'),
         array('path' => '/conta/completar', 'nome' => 'Completar cadastro (login com Google)', 'destino' => '/v2/login'),
         // Arquivos privados do financeiro: sem sessão, nunca entregam o arquivo.
