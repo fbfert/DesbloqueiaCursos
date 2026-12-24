@@ -1,0 +1,203 @@
+<?php
+
+/**
+ * Navegação do backoffice (menu, divisórias, localização e busca).
+ *
+ *   php tests/Unit/navegacao_backoffice.php
+ */
+
+require_once __DIR__ . '/_bootstrap.php';
+require_once BASE_PATH . '/app/Core/Autoloader.php';
+\App\Core\Autoloader::register(BASE_PATH);
+
+use App\Services\RbacService;
+use App\Support\NavegacaoBackoffice;
+
+/** RBAC de mentira: só as permissões passadas. */
+class RbacFalsoNav extends RbacService
+{
+private $permissoes;
+private $super;
+
+public function __construct(array $permissoes, $super = false)
+{
+    $this->permissoes = $permissoes;
+    $this->super = $super;
+}
+
+public function isSuperAdmin($usuarioId)
+{
+    return $this->super;
+}
+
+public function userHasAnyPermission($usuarioId, array $permissions)
+{
+    if ($this->super) {
+        return true;
+    }
+    return (bool) array_intersect($permissions, $this->permissoes);
+}
+
+public function userHasPermission($usuarioId, $permissionSlug)
+{
+    return $this->userHasAnyPermission($usuarioId, array($permissionSlug));
+}
+}
+
+function nav_todas_telas(array $areas)
+{
+$telas = array();
+foreach ($areas as $area) {
+    foreach ($area['divisorias'] as $div) {
+        foreach ($div['telas'] as $tela) {
+            $telas[] = $tela + array('area' => $area['chave']);
+        }
+    }
+}
+return $telas;
+}
+
+function nav_hrefs(array $areas)
+{
+return array_map(function ($t) { return $t['href']; }, nav_todas_telas($areas));
+}
+
+describe('NavegacaoBackoffice: admin');
+it('todos os links do menu antigo continuam no registro', function () {
+    $antigos = array(
+        '/admin/dashboard', '/admin/catalogo', '/admin/categorias', '/admin/cursos', '/admin/turmas',
+        '/admin/area-curso', '/admin/revisoes', '/admin/academico', '/admin/pedidos', '/admin/inscricoes',
+        '/admin/comprovantes-pix', '/admin/cupons', '/admin/promocionais/presentes', '/admin/certificados',
+        '/admin/certificados/templates', '/admin/financeiro', '/admin/financeiro/lancamentos',
+        '/admin/financeiro/agenda', '/admin/financeiro/recorrencias', '/admin/financeiro/orcamento',
+        '/admin/financeiro/relatorios/dre', '/admin/financeiro/regras-repasse', '/admin/financeiro/ajustes-repasse',
+        '/admin/financeiro/contas', '/admin/financeiro/favorecidos', '/admin/financeiro/categorias',
+        '/admin/financeiro/centros-custo', '/admin/financeiro/taxas', '/admin/financeiro/importar-vendas',
+        '/admin/financeiro/conciliacao', '/admin/financeiro/retencoes', '/admin/financeiro/fechamento',
+        '/admin/financeiro/exportar-contador', '/admin/financeiro/repasses', '/admin/rateios',
+        '/admin/professores-fiscais', '/admin/tutor-norminha', '/admin/tutor-norminha/configuracoes',
+        '/admin/tutor-norminha/ia', '/admin/tutor-norminha/telemetria', '/admin/paginas', '/admin/frontend/modulos',
+        '/admin/frontend/menus', '/admin/avisos', '/admin/emails', '/admin/emails/modelos', '/admin/usuarios',
+        '/admin/permissoes', '/admin/rbac', '/admin/configuracoes-globais', '/admin/configuracoes-pagamento',
+        '/admin/checkout-rapido',
+        // Telas que não estavam no menu e viram subabas.
+        '/admin/pedidos/excluidos', '/admin/pedidos/recuperacao', '/admin/emails/fila', '/admin/certificados/retidos',
+        '/admin/configuracoes-globais/certificados', '/admin/configuracoes-globais/financeiro',
+        '/admin/configuracoes-globais/frontend', '/admin/configuracoes-globais/seguranca',
+        '/admin/financeiro/relatorios/fluxo-caixa', '/admin/financeiro/relatorios/cursos',
+        '/admin/financeiro/relatorios/centros-custo', '/admin/financeiro/conciliacao/regras',
+        '/admin/financeiro/retencoes/tabelas', '/admin/cupons/resumo', '/admin/turmas/emails',
+        '/admin/avisos/alunos', '/admin/financeiro/extrato-professor',
+    );
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), true));
+    $hrefs = nav_hrefs($nav->areas('admin'));
+    $faltando = array_values(array_diff($antigos, $hrefs));
+    expect($faltando)->toBe(array());
+    expect(in_array('/admin/manual', $hrefs, true))->toBeFalse();
+});
+
+it('são 11 áreas na ordem do desenho', function () {
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), true));
+    $chaves = array_map(function ($a) { return $a['chave']; }, $nav->areas('admin'));
+    expect($chaves)->toBe(array('painel', 'cursos', 'turmas', 'certificados', 'vendas', 'financeiro',
+        'comunicacao', 'norminha', 'site', 'acessos', 'ajustes'));
+});
+
+it('financeiro tem as cinco divisórias', function () {
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), true));
+    foreach ($nav->areas('admin') as $area) {
+        if ($area['chave'] === 'financeiro') {
+            $rotulos = array_map(function ($d) { return $d['rotulo']; }, $area['divisorias']);
+            expect($rotulos)->toBe(array('Visão geral', 'Movimento', 'Repasses', 'Relatórios', 'Cadastros'));
+        }
+    }
+});
+
+it('só pedidos.ver vê Painel, Inscrições (em Turmas) e Vendas', function () {
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array('pedidos.ver')));
+    $menu = $nav->menu('admin', 1);
+    $chaves = array_map(function ($a) { return $a['chave']; }, $menu);
+    expect($chaves)->toBe(array('painel', 'turmas', 'vendas'));
+    expect(nav_hrefs(array($menu[1])))->toBe(array('/admin/inscricoes'));
+    $hrefs = nav_hrefs($menu);
+    expect(in_array('/admin/pedidos/excluidos', $hrefs, true))->toBeFalse();
+    expect(in_array('/admin/cupons', $hrefs, true))->toBeFalse();
+    expect(in_array('/admin/pedidos', $hrefs, true))->toBeTrue();
+    expect($menu[2]['href'])->toBe('/admin/pedidos');
+});
+
+it('superadmin vê as 11', function () {
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), true));
+    expect(count($nav->menu('admin', 1)))->toBe(11);
+});
+
+it('permissão de cada tela confere com o middleware da rota', function () {
+    $rotas = file_get_contents(BASE_PATH . '/routes/web.php');
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), true));
+    $erros = array();
+    foreach (nav_todas_telas($nav->areas('admin')) as $tela) {
+        $path = (string) parse_url($tela['href'], PHP_URL_PATH);
+        if (!preg_match('#\$app->get\(\'' . preg_quote($path, '#') . '\',[^\n]*#', $rotas, $m)) {
+            $erros[] = 'sem rota: ' . $path;
+            continue;
+        }
+        if (preg_match('/permission:([a-z0-9_.]+)/', $m[0], $p)) {
+            // Tela pode ser mais restrita que a rota (ex.: menu antigo pedia .gerenciar onde a rota pede .ver).
+        $aceitas = array($p[1], preg_replace('/\.ver$/', '.gerenciar', $p[1]));
+        if (!array_intersect($aceitas, $tela['permissoes'])) {
+                $erros[] = $path . ' exige ' . $p[1];
+            }
+        } elseif (!empty($tela['permissoes'])) {
+            // Rota sem permissão no middleware: a tela pode filtrar, mas não pode exigir algo que a rota não exige
+            // sem ser a permissão que o menu antigo já usava.
+        }
+    }
+    expect($erros)->toBe(array());
+});
+
+it('localizar marca detalhe pelo prefixo', function () {
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), true));
+    $menu = $nav->menu('admin', 1);
+
+    $l = $nav->localizar('admin', '/admin/pedidos/show?id=9', $menu);
+    expect($l['area'])->toBe('vendas');
+    expect($l['tela'])->toBe('/admin/pedidos');
+
+    $l = $nav->localizar('admin', '/admin/financeiro/lancamentos/editar', $menu);
+    expect($l['area'])->toBe('financeiro');
+    expect($l['divisoria'])->toBe(1);
+
+    $l = $nav->localizar('admin', '/admin/financeiro', $menu);
+    expect($l['divisoria'])->toBe(0);
+
+    $l = $nav->localizar('admin', '/admin/rota-inexistente', $menu);
+    expect($l['area'])->toBe(null);
+
+    $l = $nav->localizar('admin', '/admin/financeiro/relatorios/fluxo-caixa', $menu);
+    expect($l['tela'])->toBe('/admin/financeiro/relatorios/fluxo-caixa');
+    expect(count($l['migalhas']) >= 2)->toBeTrue();
+});
+
+it('busca não traz tela sem permissão e traz o manual', function () {
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array('pedidos.ver')));
+    $indice = $nav->indiceBusca('admin', 1);
+    $fin = array_filter($indice, function ($i) { return strpos($i['href'], '/admin/financeiro') === 0; });
+    expect(count($fin))->toBe(0);
+    $manual = array_filter($indice, function ($i) { return $i['tipo'] === 'manual'; });
+    expect(count($manual) > 0)->toBeTrue();
+});
+
+it('índice de busca traz rótulos com acento e só links internos', function () {
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), true));
+    $indice = $nav->indiceBusca('admin', 1);
+    $temLancamentos = false;
+    foreach ($indice as $i) {
+        expect($i['rotulo'] !== '' && $i['caminho'] !== '')->toBeTrue();
+        expect(strpos($i['href'], '/admin/'))->toBe(0);
+        if ($i['rotulo'] === 'Lançamentos') {
+            $temLancamentos = true;
+        }
+    }
+    expect($temLancamentos)->toBeTrue();
+});
+exit(testes_resumo());
