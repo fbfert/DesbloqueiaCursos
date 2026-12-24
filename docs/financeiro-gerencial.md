@@ -186,6 +186,31 @@ no máximo 12 meses, e podem ser impressos.
 O painel `/admin/financeiro` ganhou o gráfico "Receitas x despesas nos últimos 6 meses". Passe o
 mouse sobre uma barra para ver o valor. Abaixo do gráfico há uma tabela com os mesmos números.
 
+## 3.4. Ajustes de repasse por reembolso (fase 4, migration 088)
+
+Quando um pedido é reembolsado, pelo AbacatePay ou pelo admin mudando o status para
+"reembolsado", o sistema:
+1. lança o estorno no caixa (fase 1);
+2. **se a apuração da competência do pedido já gerou os repasses**, cria um **ajuste de repasse**
+   para cada professor que recebeu por aquele curso.
+
+O valor do ajuste é a parte líquida dele naquela venda.
+
+- **Desconto automático:** o ajuste é descontado na próxima geração de repasses do professor. O
+  repasse mostra "Ajustes de reembolso descontados: R$ X". O valor nunca fica negativo: o que não
+  couber fica pendente para o repasse seguinte.
+- **Pedido reembolsado antes da geração dos repasses:** não gera ajuste.
+  - Se a competência ainda não foi apurada, o pedido já fica de fora da base.
+  - Se já foi apurada mas ainda não tem repasses, o painel avisa para editar o rateio do curso e
+    tirar o valor desse pedido antes de gerar.
+- **Tela Financeiro > Ajustes de repasse:**
+  - lista os ajustes pendentes, descontados e dispensados;
+  - **Dispensar** perdoa um ajuste, por exemplo um valor pequeno ou um acordo com o professor. A
+    justificativa é obrigatória e a ação não pode ser desfeita;
+  - **Verificar reembolsos** cria os ajustes dos reembolsos antigos. Use uma vez depois do deploy.
+- O desconto acontece só quando os repasses são gerados. Um repasse que já foi gerado não muda de
+  valor, por exemplo depois que o professor PJ emitiu a nota.
+
 ## 4. Plano de contas e código contábil
 
 Financeiro > Plano de contas. As categorias têm até dois níveis, por exemplo "Tecnologia" com a

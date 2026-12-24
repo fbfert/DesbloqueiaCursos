@@ -195,6 +195,9 @@ class FinanceiroService
                          INNER JOIN repasses_professores rp ON rp.apuracao_id = ap.id AND rp.deleted_at IS NULL
                          WHERE ap.deleted_at IS NULL
                            AND ap.competencia = DATE_FORMAT(' . $this->sqlDataConfirmacao() . ', "%Y-%m")) AS repasses_na_competencia,
+                       (SELECT COUNT(*) FROM apuracoes_mensais ap2
+                         WHERE ap2.deleted_at IS NULL
+                           AND ap2.competencia = DATE_FORMAT(' . $this->sqlDataConfirmacao() . ', "%Y-%m")) AS apuracoes_na_competencia,
                        (SELECT MAX(h.created_at) FROM status_pedidos_historico h
                          WHERE h.pedido_id = p.id AND h.status_novo = "reembolsado") AS reembolsado_em
                 FROM pedidos p
@@ -214,7 +217,12 @@ class FinanceiroService
                     $avisos[] = 'Reembolsado com inscrição ativa: decida se o acesso do aluno continua.';
                 }
                 if ((int) $linha['repasses_na_competencia'] > 0) {
-                    $avisos[] = 'Ajuste de repasse pendente: a apuração de ' . $linha['competencia'] . ' já gerou repasses.';
+                    $ajuste = (new AjusteRepasseService())->somaPorPedido((int) $linha['id']);
+                    $avisos[] = $ajuste > 0
+                        ? 'Ajuste de repasse de R$ ' . number_format($ajuste, 2, ',', '.') . ' criado: será descontado no próximo repasse do professor.'
+                        : 'Ajuste de repasse pendente: a apuração de ' . $linha['competencia'] . ' já gerou repasses. Use "Verificar reembolsos" em Ajustes de repasse.';
+                } elseif ((int) $linha['apuracoes_na_competencia'] > 0) {
+                    $avisos[] = 'A apuração de ' . $linha['competencia'] . ' ainda não gerou repasses: edite o rateio do curso para tirar o valor deste pedido da base antes de gerar.';
                 }
             } elseif (strtoupper((string) $linha['payment_provider_status']) === 'DISPUTED') {
                 $avisos[] = 'Pagamento contestado no gateway: acompanhe a contestação.';

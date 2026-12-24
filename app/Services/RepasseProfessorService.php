@@ -130,6 +130,14 @@ class RepasseProfessorService
 
                 $repasses[] = $repasseId;
 
+                // Ajustes de reembolsos anteriores (openspec/changes/financeiro-estornos-repasse, D3).
+                $ajustes = (new AjusteRepasseService())->aplicarNoRepasse($participante['usuario_id'], $repasseId, round($participante['valor_liquido'], 2));
+                if ($ajustes > 0) {
+                    $pdo->prepare('UPDATE repasses_professores SET valor_liquido = :liquido, valor_ajustes = :ajustes, updated_at = NOW() WHERE id = :id')
+                        ->execute(array('liquido' => round($participante['valor_liquido'] - $ajustes, 2), 'ajustes' => $ajustes, 'id' => $repasseId));
+                    $participante['valor_ajustes'] = $ajustes;
+                }
+
                 if ($tipoFiscal === 'pf') {
                     $this->gerarEspelhoRpa($repasseId, $apuracao, $participante, $actorUserId, $ipAddress, $userAgent);
                 }

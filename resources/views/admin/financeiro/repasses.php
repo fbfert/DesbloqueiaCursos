@@ -124,7 +124,7 @@ $dataHora = function ($valor) {
                         <td>R$ <?php echo number_format((float) $repasse['base_liquida'], 2, ',', '.'); ?></td>
                         <td>R$ <?php echo number_format((float) $repasse['valor_bruto'], 2, ',', '.'); ?></td>
                         <td>R$ <?php echo number_format((float) $repasse['valor_retenido'], 2, ',', '.'); ?></td>
-                        <td>R$ <?php echo number_format((float) $repasse['valor_liquido'], 2, ',', '.'); ?></td>
+                        <td>R$ <?php echo number_format((float) $repasse['valor_liquido'], 2, ',', '.'); ?><?php if (!empty($repasse['valor_ajustes']) && (float) $repasse['valor_ajustes'] > 0): ?><br><small>Ajustes de reembolso descontados: R$ <?php echo number_format((float) $repasse['valor_ajustes'], 2, ',', '.'); ?></small><?php endif; ?></td>
                         <td><?php echo $h(isset($rotulosStatusRepasse[$statusRepasse]) ? $rotulosStatusRepasse[$statusRepasse] : $statusRepasse); ?></td>
                         <td>
                             <?php echo !empty($repasse['documento_obrigatorio']) ? 'Obrigatório' : 'Não obrigatório'; ?>

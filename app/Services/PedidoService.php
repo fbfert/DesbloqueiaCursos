@@ -949,6 +949,8 @@ class PedidoService
         // quem chamou, a sincronização fica para o indicador "pedidos sem lançamento").
         if (!$pdo->inTransaction()) {
             LancamentoAutomaticoService::sincronizarPedidoComSeguranca((int) $pedidoId);
+            // Ajuste do repasse do professor, se a apuração já gerou repasses (nunca lança).
+            AjusteRepasseService::gerarParaPedidoComSeguranca((int) $pedidoId);
         }
 
         return array('ok' => true, 'status_anterior' => $statusAnterior);
@@ -1045,6 +1047,10 @@ class PedidoService
             if (in_array($novoStatus, array('aprovado', 'pago', 'reembolsado'), true)) {
                 // Financeiro gerencial (nunca lança; falha só vai para o log).
                 LancamentoAutomaticoService::sincronizarPedidoComSeguranca((int) $pedidoId);
+            }
+
+            if ($novoStatus === 'reembolsado') {
+                AjusteRepasseService::gerarParaPedidoComSeguranca((int) $pedidoId);
             }
 
             if (in_array($novoStatus, array('aprovado', 'pago'), true) && !in_array((string) $pedido['status'], array('aprovado', 'pago'), true)) {

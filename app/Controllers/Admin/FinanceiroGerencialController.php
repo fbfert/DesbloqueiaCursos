@@ -9,10 +9,12 @@ use App\Core\Response;
 use App\Core\Session;
 use App\Core\StreamedResponse;
 use App\Core\View;
+use App\Services\AjusteRepasseService;
 use App\Services\ContasPagarReceberService;
 use App\Services\FinanceiroGerencialService;
 use App\Services\FinFavorecidoService;
 use App\Services\LancamentoAutomaticoService;
+use App\Services\RbacService;
 use App\Services\RelatorioFinanceiroService;
 
 /**
@@ -397,6 +399,41 @@ class FinanceiroGerencialController extends Controller
         $voltar = (string) $request->input('voltar', '');
 
         return $this->redirect(strpos($voltar, '/admin/financeiro/agenda') === 0 ? $voltar : '/admin/financeiro/agenda');
+    }
+
+    // ------------------------------------------------------------------
+    // Ajustes de repasse por reembolso (openspec/changes/financeiro-estornos-repasse)
+    // ------------------------------------------------------------------
+
+    public function ajustesRepasse(Request $request)
+    {
+        $painel = (new AjusteRepasseService())->painel(array(
+            'status' => (string) $request->query('status', 'pendente'),
+            'usuario_id' => (int) $request->query('usuario_id', 0),
+        ));
+
+        return $this->view('admin/financeiro/ajustes-repasse', array_merge($this->flash('Ajustes de repasse'), array(
+            'painel' => $painel,
+            'podeGerenciar' => (new RbacService())->userHasPermission((int) Session::get('usuario_id'), 'financeiro.gerenciar'),
+        )));
+    }
+
+    public function ajustesRepasseVerificar(Request $request)
+    {
+        $r = (new AjusteRepasseService())->verificarReembolsos();
+        Session::flash('success', $r['criados'] > 0
+            ? $r['criados'] . ($r['criados'] === 1 ? ' ajuste criado' : ' ajustes criados') . ' a partir de ' . $r['pedidos'] . ' pedidos reembolsados.'
+            : ($r['pedidos'] > 0 ? 'Nenhum ajuste novo: os pedidos reembolsados já estão em dia.' : 'Nenhum pedido reembolsado encontrado.'));
+
+        return $this->redirect('/admin/financeiro/ajustes-repasse');
+    }
+
+    public function ajustesRepasseDispensar(Request $request)
+    {
+        $result = (new AjusteRepasseService())->dispensar((int) $request->input('id', 0), (string) $request->input('justificativa', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Ajuste dispensado.');
+
+        return $this->redirect('/admin/financeiro/ajustes-repasse');
     }
 
     public function recorrencias(Request $request)

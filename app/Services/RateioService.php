@@ -842,10 +842,43 @@ class RateioService
     }
 
     /**
+     * Base líquida de um item de pedido como a apuração da competência a calcula: total do pedido
+     * proporcional ao valor do item (rateia o cupom) ou, quando a competência desconta taxas e o
+     * item já tem lançamentos, a receita menos as taxas lançadas. Null se o item não existe.
+     * Usada pelos ajustes de repasse (openspec/changes/financeiro-estornos-repasse, D2).
+     */
+    public function baseLiquidaDoItem($pedidoId, $pedidoItemId, $competencia)
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT p.total, p.subtotal, pi.valor_total
+             FROM pedidos p
+             INNER JOIN pedido_itens pi ON pi.pedido_id = p.id
+             WHERE p.id = :pedido AND pi.id = :item'
+        );
+        $stmt->execute(array('pedido' => (int) $pedidoId, 'item' => (int) $pedidoItemId));
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!$row) {
+            return null;
+        }
+
+        $subtotal = max(0, (float) $row['subtotal']);
+        $participacao = $subtotal > 0 ? ((float) $row['valor_total'] / $subtotal) : 1;
+        $base = round(max(0, (float) $row['total']) * $participacao, 2);
+        if ($this->descontaTaxasNaCompetencia($competencia)) {
+            $lancada = (new LancamentoAutomaticoService())->baseLiquidaDeTaxas((int) $pedidoId, (int) $pedidoItemId);
+            if ($lancada !== null) {
+                $base = max(0, $lancada);
+            }
+        }
+
+        return $base;
+    }
+
+    /**
      * A opção "descontar taxas dos meios de pagamento no rateio" vale para a competência?
      * Desligada por padrão; competências anteriores à inicial continuam com a base confirmada.
      */
-    private function descontaTaxasNaCompetencia($competencia)
+    public function descontaTaxasNaCompetencia($competencia)
     {
         $config = $this->configuracaoGlobalService->financeiro();
         if (empty($config['rateio_descontar_taxas']) || empty($config['rateio_descontar_taxas_desde'])) {

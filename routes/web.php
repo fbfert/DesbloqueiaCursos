@@ -470,6 +470,9 @@ $app->get('/admin/financeiro/relatorios/dre', array(AdminFinanceiroGerencialCont
 $app->get('/admin/financeiro/relatorios/fluxo-caixa', array(AdminFinanceiroGerencialController::class, 'relatorioFluxo'), array('auth', 'permission:financeiro.ver'));
 $app->get('/admin/financeiro/relatorios/cursos', array(AdminFinanceiroGerencialController::class, 'relatorioCursos'), array('auth', 'permission:financeiro.ver'));
 $app->get('/admin/financeiro/relatorios/centros-custo', array(AdminFinanceiroGerencialController::class, 'relatorioCentros'), array('auth', 'permission:financeiro.ver'));
+$app->get('/admin/financeiro/ajustes-repasse', array(AdminFinanceiroGerencialController::class, 'ajustesRepasse'), array('auth', 'permission:financeiro.ver'));
+$app->post('/admin/financeiro/ajustes-repasse/verificar', array(AdminFinanceiroGerencialController::class, 'ajustesRepasseVerificar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/ajustes-repasse/dispensar', array(AdminFinanceiroGerencialController::class, 'ajustesRepasseDispensar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->get('/admin/financeiro/recorrencias', array(AdminFinanceiroGerencialController::class, 'recorrencias'), array('auth', 'permission:financeiro.ver'));
 $app->get('/admin/financeiro/recorrencias/criar', array(AdminFinanceiroGerencialController::class, 'recorrenciaCriar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->post('/admin/financeiro/recorrencias/criar', array(AdminFinanceiroGerencialController::class, 'recorrenciaSalvar'), array('auth', 'permission:financeiro.gerenciar'));
