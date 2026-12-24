@@ -143,6 +143,12 @@ $categoriasOptions = isset($financeiroOptions['categorias']) && is_array($financ
                     <span>A pagar em 7 dias: <?php echo (int) $al['despesa']['semana']['quantidade']; ?></span>
                     <small><?php echo $brlA($al['despesa']['semana']['total']); ?></small>
                 </a>
+                <?php if (!empty($gerencial['orcamento_estourados'])): ?>
+                <a class="card-link admin-shortcut" href="/admin/financeiro/orcamento">
+                    <span>Orçamento estourado: <?php echo (int) $gerencial['orcamento_estourados']; ?></span>
+                    <small><?php echo (int) $gerencial['orcamento_estourados'] === 1 ? 'categoria passou' : 'categorias passaram'; ?> do limite deste mês</small>
+                </a>
+                <?php endif; ?>
                 <a class="card-link admin-shortcut" href="/admin/financeiro/agenda?tipo=receita&amp;situacao=vencidas">
                     <span>A receber vencidas: <?php echo (int) $al['receita']['vencidas']['quantidade']; ?></span>
                     <small><?php echo $brlA($al['receita']['vencidas']['total']); ?></small>

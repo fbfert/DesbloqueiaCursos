@@ -58,6 +58,7 @@ class FinanceiroController extends Controller
             $gerencial['pendentes'] = (new LancamentoAutomaticoService())->contarPedidosPendentes();
             $gerencial['alertas'] = (new \App\Services\ContasPagarReceberService())->alertas();
             $gerencial['serie'] = (new \App\Services\RelatorioFinanceiroService())->serieResultado(6);
+            $gerencial['orcamento_estourados'] = (new \App\Services\OrcamentoService())->estouradosNoMes(date('Y-m'));
         } catch (\Throwable $throwable) {
             Logger::error('admin.financeiro.gerencial_falha', array('message' => $throwable->getMessage()));
         }

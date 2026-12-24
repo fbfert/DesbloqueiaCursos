@@ -69,6 +69,7 @@ $menu = array(
         array('label' => 'Lançamentos', 'href' => '/admin/financeiro/lancamentos', 'icon' => '⇅', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Contas a pagar e a receber', 'href' => '/admin/financeiro/agenda', 'icon' => '◷', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Recorrentes', 'href' => '/admin/financeiro/recorrencias', 'icon' => '↺', 'permissions_any' => array('financeiro.ver')),
+        array('label' => 'Orçamento', 'href' => '/admin/financeiro/orcamento', 'icon' => '◎', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Relatórios', 'href' => '/admin/financeiro/relatorios/dre', 'icon' => '▤', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Regras de repasse', 'href' => '/admin/financeiro/regras-repasse', 'icon' => '%', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Ajustes de repasse', 'href' => '/admin/financeiro/ajustes-repasse', 'icon' => '±', 'permissions_any' => array('financeiro.ver')),

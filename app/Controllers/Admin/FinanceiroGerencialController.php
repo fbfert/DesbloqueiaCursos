@@ -14,6 +14,7 @@ use App\Services\ContasPagarReceberService;
 use App\Services\FinanceiroGerencialService;
 use App\Services\FinFavorecidoService;
 use App\Services\LancamentoAutomaticoService;
+use App\Services\OrcamentoService;
 use App\Services\RbacService;
 use App\Services\RegraRepasseService;
 use App\Services\RelatorioFinanceiroService;
@@ -86,6 +87,13 @@ class FinanceiroGerencialController extends Controller
         $previsto = $salvo ? $salvo['status'] !== 'realizado' : (string) $request->input('situacao', '') === 'previsto';
         $lista = $previsto ? '/admin/financeiro/agenda?tipo=' . ($salvo && $salvo['tipo'] === 'receita' ? 'receita' : 'despesa') : '/admin/financeiro/lancamentos';
         $mensagem = !empty($result['ids']) ? count($result['ids']) . ' parcelas criadas.' : ($previsto ? 'Conta salva.' : 'Lançamento salvo.');
+        if ($salvo && $salvo['tipo'] === 'despesa' && !empty($salvo['categoria_id'])) {
+            // Orçamento (openspec/changes/financeiro-orcamento, D4): só avisa, nunca bloqueia.
+            $aviso = (new OrcamentoService())->avisoDeEstouro((int) $salvo['categoria_id'], (string) $salvo['competencia']);
+            if ($aviso !== '') {
+                $mensagem .= ' ' . $aviso;
+            }
+        }
 
         return $this->depoisDeSalvar($request, $result, $lista, '/admin/financeiro/lancamentos/criar' . ($previsto ? '?situacao=previsto' : ''), '/admin/financeiro/lancamentos/editar?id={id}', $mensagem);
     }
@@ -519,6 +527,35 @@ class FinanceiroGerencialController extends Controller
             $svc->opcoesFormulario(),
             array('regra' => $regra)
         ));
+    }
+
+    // ------------------------------------------------------------------
+    // Orçamento (openspec/changes/financeiro-orcamento)
+    // ------------------------------------------------------------------
+
+    public function orcamento(Request $request)
+    {
+        return $this->view('admin/financeiro/orcamento/index', array_merge($this->flash('Orçamento'), array(
+            'acompanhamento' => (new OrcamentoService())->acompanhamento((string) $request->query('competencia', date('Y-m'))),
+            'podeGerenciar' => (new RbacService())->userHasPermission((int) Session::get('usuario_id'), 'financeiro.gerenciar'),
+        )));
+    }
+
+    public function orcamentoEditar(Request $request)
+    {
+        return $this->view('admin/financeiro/orcamento/editar', array_merge($this->flash('Orçamento do ano'), array(
+            'grade' => (new OrcamentoService())->grade((string) $request->query('ano', date('Y'))),
+        )));
+    }
+
+    public function orcamentoSalvar(Request $request)
+    {
+        $ano = (string) $request->input('ano', '');
+        $valores = $request->input('valor', array());
+        $result = (new OrcamentoService())->salvarAno($ano, is_array($valores) ? $valores : array(), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Orçamento de ' . (int) $ano . ' salvo.');
+
+        return $this->redirect('/admin/financeiro/orcamento/editar?ano=' . (int) $ano);
     }
 
     public function recorrencias(Request $request)

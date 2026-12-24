@@ -237,6 +237,30 @@ O valor do ajuste é a parte líquida dele naquela venda.
   exemplo um adiantamento ou um valor pago a mais, com descrição obrigatória. Ele é descontado no
   próximo repasse, como o ajuste de reembolso.
 
+## 3.6. Orçamento (fase 7, migration 090)
+
+- **Definir o orçamento** (Financeiro > Orçamento > Editar orçamento do ano):
+  - uma grade com as categorias nas linhas e os 12 meses nas colunas;
+  - em despesas, o valor é o limite de gasto; em receitas, é a meta;
+  - "Repetir em todos os meses" copia o primeiro valor preenchido da linha;
+  - deixe em branco o mês que não quiser orçar;
+  - orçar a categoria-pai compara com o realizado dela e das subcategorias.
+- **Acompanhamento** (Financeiro > Orçamento): mês a mês, cada categoria orçada mostra:
+  - o orçado e o realizado;
+  - o previsto em aberto (contas a pagar e a receber);
+  - o percentual usado e a situação.
+
+  | Tipo | Situações |
+  |---|---|
+  | Despesa | **Dentro**, **Atenção** (80% ou mais) ou **Estourado** (acima de 100%) |
+  | Receita | **Meta atingida** ou **Abaixo da meta** |
+
+  "Pode estourar" avisa quando o realizado somado ao previsto passa do orçado.
+- **Avisos:**
+  - o painel mostra quantas categorias estouraram no mês atual;
+  - ao salvar uma despesa que faz a categoria passar do orçamento, a mensagem avisa. O lançamento
+    é salvo mesmo assim.
+
 ## 4. Plano de contas e código contábil
 
 Financeiro > Plano de contas. As categorias têm até dois níveis, por exemplo "Tecnologia" com a
