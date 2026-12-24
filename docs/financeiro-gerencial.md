@@ -211,6 +211,32 @@ O valor do ajuste é a parte líquida dele naquela venda.
 - O desconto acontece só quando os repasses são gerados. Um repasse que já foi gerado não muda de
   valor, por exemplo depois que o professor PJ emitiu a nota.
 
+## 3.5. Repasses 2.0 (fase 5, migration 089)
+
+- **Regras de repasse** (Financeiro > Regras de repasse): o percentual de rateio por curso ou por
+  turma.
+  - **Dividir igualmente:** um percentual total, por exemplo 50%, dividido entre os professores
+    vinculados.
+  - **Percentual por professor:** cada professor listado recebe o dele, por exemplo o titular com
+    40% e o assistente com 20%. Ele recebe mesmo que não esteja vinculado ao curso.
+  - Nenhuma regra passa do teto de rateio configurado (no máximo 75%). Se o teto for reduzido
+    depois, as partes são reduzidas na proporção.
+  - A apuração usa a regra da turma; se não houver, a do curso. Sem nenhuma regra, continua o
+    padrão: o teto dividido igualmente.
+  - A regra vale para as apurações feitas depois de salva. As apurações já feitas não mudam.
+- **Extrato do professor:** em "Meu financeiro" (área do professor) e em Financeiro > Extrato do
+  professor (admin). Mostra:
+  - cada repasse aberto por curso e turma, com a base, o percentual, o bruto, a retenção e o
+    líquido;
+  - os ajustes descontados naquele repasse;
+  - o pagamento;
+  - o que ainda será descontado.
+
+  O professor só vê o próprio extrato.
+- **Ajuste manual** (Financeiro > Ajustes de repasse > Novo ajuste manual): um débito avulso, por
+  exemplo um adiantamento ou um valor pago a mais, com descrição obrigatória. Ele é descontado no
+  próximo repasse, como o ajuste de reembolso.
+
 ## 4. Plano de contas e código contábil
 
 Financeiro > Plano de contas. As categorias têm até dois níveis, por exemplo "Tecnologia" com a

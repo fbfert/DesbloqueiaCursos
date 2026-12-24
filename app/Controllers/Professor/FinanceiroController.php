@@ -7,6 +7,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Core\View;
+use App\Services\AjusteRepasseService;
 use App\Services\FinanceiroService;
 
 class FinanceiroController extends Controller
@@ -26,7 +27,8 @@ class FinanceiroController extends Controller
                 'success' => Session::pullFlash('success'),
                 'errors' => Session::pullFlash('errors', array()),
             ),
-            $this->financeiroService->painelProfessor(Session::get('usuario_id'))
+            $this->financeiroService->painelProfessor(Session::get('usuario_id')),
+            array('extrato' => (new AjusteRepasseService())->extratoProfessor((int) Session::get('usuario_id')))
         ));
     }
 

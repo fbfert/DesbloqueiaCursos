@@ -42,9 +42,9 @@ class FinAjusteRepasse
         $stmt = Database::connection()->prepare(
             'INSERT INTO fin_ajustes_repasse
              (usuario_id, pedido_id, pedido_item_id, apuracao_origem_id, curso_rateio_participante_id, competencia_origem,
-              motivo, valor, status, ajuste_origem_id, chave, created_at, updated_at)
+              motivo, descricao, valor, status, ajuste_origem_id, chave, created_at, updated_at)
              VALUES (:usuario_id, :pedido_id, :pedido_item_id, :apuracao_origem_id, :curso_rateio_participante_id, :competencia_origem,
-              "reembolso", :valor, "pendente", :ajuste_origem_id, :chave, NOW(), NOW())'
+              :motivo, :descricao, :valor, "pendente", :ajuste_origem_id, :chave, NOW(), NOW())'
         );
         $stmt->execute(array(
             'usuario_id' => (int) $d['usuario_id'],
@@ -53,6 +53,8 @@ class FinAjusteRepasse
             'apuracao_origem_id' => isset($d['apuracao_origem_id']) ? $d['apuracao_origem_id'] : null,
             'curso_rateio_participante_id' => isset($d['curso_rateio_participante_id']) ? $d['curso_rateio_participante_id'] : null,
             'competencia_origem' => isset($d['competencia_origem']) ? $d['competencia_origem'] : null,
+            'motivo' => isset($d['motivo']) ? $d['motivo'] : 'reembolso',
+            'descricao' => isset($d['descricao']) ? $d['descricao'] : null,
             'valor' => round((float) $d['valor'], 2),
             'ajuste_origem_id' => isset($d['ajuste_origem_id']) ? $d['ajuste_origem_id'] : null,
             'chave' => $d['chave'],
@@ -154,6 +156,14 @@ class FinAjusteRepasse
         $stmt->execute(array('p' => (int) $pedidoId));
 
         return (float) $stmt->fetchColumn();
+    }
+
+    public function doRepasse($repasseId)
+    {
+        $stmt = Database::connection()->prepare('SELECT a.*, p.codigo AS pedido_codigo FROM fin_ajustes_repasse a LEFT JOIN pedidos p ON p.id = a.pedido_id WHERE a.repasse_id = :r ORDER BY a.id');
+        $stmt->execute(array('r' => (int) $repasseId));
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function professoresComAjuste()

@@ -183,6 +183,8 @@ class AjusteRepasseService
                     'apuracao_origem_id' => $ajuste['apuracao_origem_id'],
                     'curso_rateio_participante_id' => $ajuste['curso_rateio_participante_id'],
                     'competencia_origem' => $ajuste['competencia_origem'],
+                    'motivo' => $ajuste['motivo'],
+                    'descricao' => $ajuste['descricao'],
                     'valor' => $resto,
                     'ajuste_origem_id' => (int) $ajuste['id'],
                     'chave' => $ajuste['chave'] . ':resto:' . (int) $repasseId,
@@ -194,6 +196,96 @@ class AjusteRepasseService
 
         return $descontado;
     }
+
+    /** Ajuste de débito avulso (openspec/changes/financeiro-repasses-v2, D5). */
+    public function criarManual($usuarioId, $valor, $descricao, $actorUserId = null, $ipAddress = null, $userAgent = null)
+    {
+        $errors = array();
+        $usuarioId = (int) $usuarioId;
+        $stmt = Database::connection()->prepare('SELECT id FROM usuarios WHERE id = :id AND deleted_at IS NULL');
+        $stmt->execute(array('id' => $usuarioId));
+        if ($usuarioId <= 0 || !$stmt->fetchColumn()) {
+            $errors['usuario_id'] = 'Selecione o professor.';
+        }
+        $v = trim((string) $valor);
+        if (strpos($v, ',') !== false) {
+            $v = str_replace(array('.', ','), array('', '.'), $v);
+        }
+        $valor = is_numeric($v) ? round((float) $v, 2) : 0.0;
+        if ($valor < 0.01 || $valor > 100000) {
+            $errors['valor'] = 'Informe um valor entre R$ 0,01 e R$ 100.000,00.';
+        }
+        $descricao = trim((string) $descricao);
+        if (mb_strlen($descricao) < 5) {
+            $errors['descricao'] = 'Descreva o motivo do ajuste (pelo menos 5 caracteres).';
+        }
+        if (!empty($errors)) {
+            return array('ok' => false, 'errors' => $errors);
+        }
+
+        $id = $this->model->create(array(
+            'usuario_id' => $usuarioId,
+            'motivo' => 'manual',
+            'descricao' => mb_substr($descricao, 0, 255),
+            'valor' => $valor,
+            'chave' => 'manual:' . $usuarioId . ':' . uniqid('', true),
+        ));
+        (new AuditService())->record('financeiro.ajuste_repasse.manual', 'fin_ajuste_repasse', $id, array(
+            'usuario_id' => $usuarioId, 'valor' => $valor, 'descricao' => $descricao,
+        ), $actorUserId, $ipAddress, $userAgent);
+
+        return array('ok' => true, 'id' => $id);
+    }
+
+    /**
+     * Extrato do professor (D4): repasses abertos por curso/turma, ajustes descontados em cada um,
+     * pagamentos e ajustes ainda pendentes. Nunca traz dados de aluno.
+     */
+    public function extratoProfessor($usuarioId)
+    {
+        $usuarioId = (int) $usuarioId;
+        $pdo = Database::connection();
+        $repasses = (new \App\Models\RepasseProfessor())->forProfessor($usuarioId);
+        $partStmt = $pdo->prepare(
+            'SELECT ce.nome AS curso_nome, t.nome AS turma_nome, cr.base_liquida AS base_rateio, cr.regra_repasse_id,
+                    crp.percentual, crp.valor_rateado, crp.valor_retenido, crp.valor_liquido
+             FROM cursos_rateio_participantes crp
+             INNER JOIN cursos_rateio cr ON cr.id = crp.curso_rateio_id AND cr.deleted_at IS NULL
+             LEFT JOIN cursos_eventos ce ON ce.id = cr.curso_evento_id
+             LEFT JOIN turmas t ON t.id = cr.turma_id
+             WHERE cr.apuracao_id = :a AND crp.usuario_id = :u AND crp.deleted_at IS NULL
+             ORDER BY ce.nome, t.nome'
+        );
+        $pagStmt = $pdo->prepare(
+            'SELECT data_pagamento, valor, metodo, status FROM pagamentos_professores
+             WHERE repasse_professor_id = :r AND deleted_at IS NULL ORDER BY id'
+        );
+        foreach ($repasses as &$r) {
+            $partStmt->execute(array('a' => (int) $r['apuracao_id'], 'u' => $usuarioId));
+            $r['participacoes'] = $partStmt->fetchAll(PDO::FETCH_ASSOC);
+            $r['ajustes'] = $this->model->doRepasse((int) $r['id']);
+            $pagStmt->execute(array('r' => (int) $r['id']));
+            $r['pagamentos'] = $pagStmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+        unset($r);
+
+        $pendentes = $this->model->listar(array('status' => 'pendente', 'usuario_id' => $usuarioId));
+
+        return array(
+            'repasses' => $repasses,
+            'pendentes' => $pendentes,
+            'total_pendente' => round(array_sum(array_column($pendentes, 'valor')), 2),
+        );
+    }
+
+    const STATUS_REPASSE = array(
+        'pendente' => 'Pendente',
+        'aguardando_documento' => 'Aguardando documento',
+        'documento_recebido' => 'Documento recebido',
+        'aprovado' => 'Aprovado',
+        'pago' => 'Pago',
+        'cancelado' => 'Cancelado',
+    );
 
     public function dispensar($ajusteId, $justificativa, $actorUserId = null, $ipAddress = null, $userAgent = null)
     {

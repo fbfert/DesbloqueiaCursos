@@ -470,6 +470,14 @@ $app->get('/admin/financeiro/relatorios/dre', array(AdminFinanceiroGerencialCont
 $app->get('/admin/financeiro/relatorios/fluxo-caixa', array(AdminFinanceiroGerencialController::class, 'relatorioFluxo'), array('auth', 'permission:financeiro.ver'));
 $app->get('/admin/financeiro/relatorios/cursos', array(AdminFinanceiroGerencialController::class, 'relatorioCursos'), array('auth', 'permission:financeiro.ver'));
 $app->get('/admin/financeiro/relatorios/centros-custo', array(AdminFinanceiroGerencialController::class, 'relatorioCentros'), array('auth', 'permission:financeiro.ver'));
+$app->post('/admin/financeiro/ajustes-repasse/manual', array(AdminFinanceiroGerencialController::class, 'ajustesRepasseManual'), array('auth', 'permission:financeiro.gerenciar'));
+$app->get('/admin/financeiro/extrato-professor', array(AdminFinanceiroGerencialController::class, 'extratoProfessor'), array('auth', 'permission:financeiro.ver'));
+$app->get('/admin/financeiro/regras-repasse', array(AdminFinanceiroGerencialController::class, 'regrasRepasse'), array('auth', 'permission:financeiro.ver'));
+$app->get('/admin/financeiro/regras-repasse/criar', array(AdminFinanceiroGerencialController::class, 'regraRepasseCriar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/regras-repasse/criar', array(AdminFinanceiroGerencialController::class, 'regraRepasseSalvar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->get('/admin/financeiro/regras-repasse/editar', array(AdminFinanceiroGerencialController::class, 'regraRepasseEditar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/regras-repasse/editar', array(AdminFinanceiroGerencialController::class, 'regraRepasseSalvar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/regras-repasse/excluir', array(AdminFinanceiroGerencialController::class, 'regraRepasseExcluir'), array('auth', 'permission:financeiro.gerenciar'));
 $app->get('/admin/financeiro/ajustes-repasse', array(AdminFinanceiroGerencialController::class, 'ajustesRepasse'), array('auth', 'permission:financeiro.ver'));
 $app->post('/admin/financeiro/ajustes-repasse/verificar', array(AdminFinanceiroGerencialController::class, 'ajustesRepasseVerificar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->post('/admin/financeiro/ajustes-repasse/dispensar', array(AdminFinanceiroGerencialController::class, 'ajustesRepasseDispensar'), array('auth', 'permission:financeiro.gerenciar'));

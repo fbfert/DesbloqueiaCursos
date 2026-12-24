@@ -136,6 +136,8 @@ $rotas = array(
         array('path' => '/admin/financeiro/relatorios/dre', 'nome' => 'DRE gerencial (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Frelatorios%2Fdre'),
         array('path' => '/admin/financeiro/relatorios/fluxo-caixa', 'nome' => 'Fluxo de caixa (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Frelatorios%2Ffluxo-caixa'),
         array('path' => '/admin/financeiro/ajustes-repasse', 'nome' => 'Ajustes de repasse (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fajustes-repasse'),
+        array('path' => '/admin/financeiro/regras-repasse', 'nome' => 'Regras de repasse (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fregras-repasse'),
+        array('path' => '/admin/financeiro/extrato-professor', 'nome' => 'Extrato do professor (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fextrato-professor'),
     ),
 
     // ---------------------------------------------------------------------

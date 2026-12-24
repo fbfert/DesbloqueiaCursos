@@ -15,6 +15,7 @@ use App\Services\FinanceiroGerencialService;
 use App\Services\FinFavorecidoService;
 use App\Services\LancamentoAutomaticoService;
 use App\Services\RbacService;
+use App\Services\RegraRepasseService;
 use App\Services\RelatorioFinanceiroService;
 
 /**
@@ -414,6 +415,7 @@ class FinanceiroGerencialController extends Controller
 
         return $this->view('admin/financeiro/ajustes-repasse', array_merge($this->flash('Ajustes de repasse'), array(
             'painel' => $painel,
+            'professoresTodos' => (new \App\Models\Usuario())->professores(),
             'podeGerenciar' => (new RbacService())->userHasPermission((int) Session::get('usuario_id'), 'financeiro.gerenciar'),
         )));
     }
@@ -434,6 +436,89 @@ class FinanceiroGerencialController extends Controller
         $this->flashResultado($result, 'Ajuste dispensado.');
 
         return $this->redirect('/admin/financeiro/ajustes-repasse');
+    }
+
+    public function ajustesRepasseManual(Request $request)
+    {
+        $result = (new AjusteRepasseService())->criarManual((int) $request->input('usuario_id', 0), (string) $request->input('valor', ''), (string) $request->input('descricao', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Ajuste manual criado: será descontado no próximo repasse do professor.');
+
+        return $this->redirect('/admin/financeiro/ajustes-repasse');
+    }
+
+    public function extratoProfessor(Request $request)
+    {
+        $usuarioId = (int) $request->query('usuario_id', 0);
+        $professores = (new \App\Models\Usuario())->professores();
+
+        return $this->view('admin/financeiro/extrato-professor', array_merge($this->flash('Extrato do professor'), array(
+            'professores' => $professores,
+            'usuarioId' => $usuarioId,
+            'extrato' => $usuarioId > 0 ? (new AjusteRepasseService())->extratoProfessor($usuarioId) : null,
+        )));
+    }
+
+    // ------------------------------------------------------------------
+    // Regras de repasse (openspec/changes/financeiro-repasses-v2)
+    // ------------------------------------------------------------------
+
+    public function regrasRepasse(Request $request)
+    {
+        return $this->view('admin/financeiro/regras-repasse/index', array_merge($this->flash('Regras de repasse'), array(
+            'regras' => (new RegraRepasseService())->listar(),
+            'teto' => RegraRepasseService::teto(),
+        )));
+    }
+
+    public function regraRepasseCriar(Request $request)
+    {
+        return $this->formRegra(null);
+    }
+
+    public function regraRepasseEditar(Request $request)
+    {
+        $regra = (new RegraRepasseService())->buscar((int) $request->query('id', 0));
+        if (!$regra) {
+            Session::flash('errors', array('Regra não encontrada.'));
+
+            return $this->redirect('/admin/financeiro/regras-repasse');
+        }
+
+        return $this->formRegra($regra);
+    }
+
+    public function regraRepasseSalvar(Request $request)
+    {
+        $id = (int) $request->input('id', 0);
+        $result = (new RegraRepasseService())->salvar($request->all(), $id, Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        if (empty($result['ok'])) {
+            Session::flash('errors', array_values($result['errors']));
+            Session::flash('old_input', $request->all());
+
+            return $this->redirect($id > 0 ? '/admin/financeiro/regras-repasse/editar?id=' . $id : '/admin/financeiro/regras-repasse/criar');
+        }
+        Session::flash('success', 'Regra de repasse salva. Ela vale para as próximas apurações.');
+
+        return $this->redirect('/admin/financeiro/regras-repasse');
+    }
+
+    public function regraRepasseExcluir(Request $request)
+    {
+        $result = (new RegraRepasseService())->excluir((int) $request->input('id', 0), (string) $request->input('justificativa', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Regra excluída. Os cursos dela voltam ao padrão nas próximas apurações.');
+
+        return $this->redirect('/admin/financeiro/regras-repasse');
+    }
+
+    private function formRegra(?array $regra)
+    {
+        $svc = new RegraRepasseService();
+
+        return $this->view('admin/financeiro/regras-repasse/form', array_merge(
+            $this->flash($regra ? 'Editar regra de repasse' : 'Nova regra de repasse'),
+            $svc->opcoesFormulario(),
+            array('regra' => $regra)
+        ));
     }
 
     public function recorrencias(Request $request)

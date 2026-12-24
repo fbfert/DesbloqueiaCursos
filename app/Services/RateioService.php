@@ -120,16 +120,23 @@ class RateioService
         if ($percentualMaximo <= 0) {
             $percentualMaximo = 75.00;
         }
+        $regraService = new RegraRepasseService();
         foreach ($grupos as $grupo) {
             $professores = $this->carregarProfessoresDoContexto($grupo['curso_evento_id'], $grupo['turma_id']);
+            // Regra de repasse do curso/turma (openspec/changes/financeiro-repasses-v2, D3).
+            $regra = $regraService->regraDoGrupo($grupo['curso_evento_id'], $grupo['turma_id']);
+            $distribuicao = RegraRepasseService::percentuaisDoGrupo($regra, $professores, $percentualMaximo);
+            $professores = array_map(function ($linha) { return array('usuario_id' => $linha['usuario_id']); }, $distribuicao['linhas']);
             if (empty($professores)) {
                 $erroProfessores[] = 'Curso/turma sem professor vinculado: curso ' . $grupo['curso_evento_id'] . ' / turma ' . ($grupo['turma_id'] ?: 'N/A');
                 continue;
             }
 
             $grupo['professores'] = $professores;
-            $grupo['percentual_total'] = $percentualMaximo;
-            $grupo['valor_rateio_total'] = round($grupo['base_liquida'] * ($percentualMaximo / 100), 2);
+            $grupo['percentuais'] = array_column($distribuicao['linhas'], 'percentual');
+            $grupo['regra_repasse_id'] = $regra ? (int) $regra['id'] : null;
+            $grupo['percentual_total'] = $distribuicao['percentual_total'];
+            $grupo['valor_rateio_total'] = round($grupo['base_liquida'] * ($distribuicao['percentual_total'] / 100), 2);
             $gruposCalculados[] = $grupo;
         }
 
@@ -138,7 +145,10 @@ class RateioService
         }
 
         $pdo = Database::connection();
-        $pdo->beginTransaction();
+        $propria = !$pdo->inTransaction();
+        if ($propria) {
+            $pdo->beginTransaction();
+        }
 
         try {
             $apuracaoId = $this->apuracaoModel->create(array(
@@ -179,8 +189,12 @@ class RateioService
                     'fechado_em' => date('Y-m-d H:i:s'),
                 ));
 
+                if (!empty($grupo['regra_repasse_id'])) {
+                    $pdo->prepare('UPDATE cursos_rateio SET regra_repasse_id = :regra WHERE id = :id')->execute(array('regra' => $grupo['regra_repasse_id'], 'id' => $rateioId));
+                }
+
                 $quantidadeProfessores = count($grupo['professores']);
-                $percentuais = $this->distribuirPercentuais($grupo['percentual_total'], $quantidadeProfessores);
+                $percentuais = isset($grupo['percentuais']) ? $grupo['percentuais'] : $this->distribuirPercentuais($grupo['percentual_total'], $quantidadeProfessores);
 
                 foreach ($grupo['professores'] as $indice => $professor) {
                     $perfilFiscal = $this->professorFiscalModel->findByUsuarioId((int) $professor['usuario_id']);
@@ -241,11 +255,15 @@ class RateioService
                 'competencia' => $competencia,
             ));
 
-            $pdo->commit();
+            if ($propria) {
+                $pdo->commit();
+            }
 
             return array('ok' => true, 'apuracao_id' => $apuracaoId, 'totais' => $totais);
         } catch (Exception $exception) {
-            $pdo->rollBack();
+            if ($propria && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             Logger::error('financeiro.apuracao.falhou', array(
                 'competencia' => $competencia,
                 'message' => $exception->getMessage(),

@@ -35,6 +35,29 @@ $t = $painel['totais'];
     <?php endforeach; ?>
 </div>
 
+<?php if (!empty($podeGerenciar)): ?>
+<section class="status-card">
+    <details>
+        <summary><strong>Novo ajuste manual</strong> (adiantamento, valor pago a mais)</summary>
+        <form method="post" action="/admin/financeiro/ajustes-repasse/manual" class="form-grid">
+            <?php echo $csrfField; ?>
+            <label>Professor
+                <select name="usuario_id" required>
+                    <option value="">Selecione</option>
+                    <?php foreach ($professoresTodos as $p): ?>
+                        <option value="<?php echo (int) $p['id']; ?>"><?php echo Helpers::e($p['nome']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>Valor a descontar (R$) <input type="text" name="valor" inputmode="decimal" required placeholder="0,00"></label>
+            <label>Descrição <input type="text" name="descricao" required minlength="5" maxlength="255" placeholder="Ex.: adiantamento pago em 10/12"></label>
+            <div class="cta-group"><button type="submit" class="button-link button-link--primary">Criar ajuste</button></div>
+        </form>
+        <p><small>O ajuste é descontado na próxima geração de repasses do professor, como o de reembolso.</small></p>
+    </details>
+</section>
+<?php endif; ?>
+
 <section class="status-card">
     <form method="get" action="/admin/financeiro/ajustes-repasse" class="form-grid">
         <label>Situação
@@ -69,7 +92,7 @@ $t = $painel['totais'];
                     <tr>
                         <td><?php echo Helpers::e($dataHora($a['created_at'])); ?><?php echo !empty($a['ajuste_origem_id']) ? '<br><small>Resto de um ajuste descontado em parte</small>' : ''; ?></td>
                         <td><?php echo Helpers::e($a['professor_nome']); ?></td>
-                        <td><?php if (!empty($a['pedido_id'])): ?><a href="/admin/pedidos/show?id=<?php echo (int) $a['pedido_id']; ?>"><?php echo Helpers::e($a['pedido_codigo'] ?: '#' . $a['pedido_id']); ?></a><?php endif; ?></td>
+                        <td><?php if (!empty($a['pedido_id'])): ?><a href="/admin/pedidos/show?id=<?php echo (int) $a['pedido_id']; ?>"><?php echo Helpers::e($a['pedido_codigo'] ?: '#' . $a['pedido_id']); ?></a><?php elseif ($a['motivo'] === 'manual'): ?>Ajuste manual: <?php echo Helpers::e((string) $a['descricao']); ?><?php endif; ?></td>
                         <td><?php echo Helpers::e((string) $a['curso_nome']); ?></td>
                         <td><?php echo Helpers::e((string) $a['competencia_origem']); ?></td>
                         <td style="text-align:right;white-space:nowrap"><?php echo $brl($a['valor']); ?></td>
