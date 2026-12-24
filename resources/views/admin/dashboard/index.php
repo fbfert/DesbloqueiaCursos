@@ -316,7 +316,7 @@ $atalhos = array_values(array_filter($atalhos, function ($a) use ($pode) {
                                 <?php endif; ?>
                                 <?php foreach (array_slice($topCourses, 0, 8) as $curso): ?>
                                     <tr>
-                                        <td><?php echo Helpers::e($curso['nome']); ?></td>
+                                        <td><span class="bo-curso"><?php echo \App\Support\FotoColada::html($curso['thumbnail'] ?? '', $curso['nome'], 38); ?><span><?php echo Helpers::e($curso['nome']); ?></span></span></td>
                                         <td><?php echo Helpers::e($curso['categoria_nome']); ?></td>
                                         <td style="text-align:right"><?php echo (int) $curso['total_vendido']; ?></td>
                                         <td style="text-align:right"><?php echo Helpers::e($brl($curso['receita'])); ?></td>

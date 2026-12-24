@@ -197,7 +197,7 @@ foreach ($modalidades as $modalidade) {
                 <?php endif; ?>
                 <?php foreach ($cursosAtivos as $curso): ?>
                     <tr>
-                        <td><?php echo Helpers::e($curso['nome']); ?></td>
+                        <td><span class="bo-curso"><?php echo \App\Support\FotoColada::html($curso['thumbnail'] ?? '', $curso['nome'], 38); ?><span><?php echo Helpers::e($curso['nome']); ?></span></span></td>
                         <td><?php echo Helpers::e($curso['categoria_nome'] ?? ''); ?></td>
                         <td><?php echo Helpers::e(curso_professores_texto($curso)); ?></td>
                         <td><?php echo Helpers::e($curso['tipo']); ?></td>
@@ -263,7 +263,7 @@ foreach ($modalidades as $modalidade) {
                 <?php endif; ?>
                 <?php foreach ($cursosRascunho as $curso): ?>
                     <tr>
-                        <td><?php echo Helpers::e($curso['nome']); ?></td>
+                        <td><span class="bo-curso"><?php echo \App\Support\FotoColada::html($curso['thumbnail'] ?? '', $curso['nome'], 38); ?><span><?php echo Helpers::e($curso['nome']); ?></span></span></td>
                         <td><?php echo Helpers::e($curso['categoria_nome'] ?? ''); ?></td>
                         <td><?php echo Helpers::e(curso_professores_texto($curso)); ?></td>
                         <td><?php echo Helpers::e($curso['tipo']); ?></td>
@@ -328,7 +328,7 @@ foreach ($modalidades as $modalidade) {
                     <?php endif; ?>
                     <?php foreach ($cursosInativos as $curso): ?>
                         <tr>
-                            <td><?php echo Helpers::e($curso['nome']); ?></td>
+                            <td><span class="bo-curso"><?php echo \App\Support\FotoColada::html($curso['thumbnail'] ?? '', $curso['nome'], 38); ?><span><?php echo Helpers::e($curso['nome']); ?></span></span></td>
                             <td><?php echo Helpers::e($curso['categoria_nome'] ?? ''); ?></td>
                             <td><?php echo Helpers::e(curso_professores_texto($curso)); ?></td>
                             <td><?php echo Helpers::e($curso['tipo']); ?></td>

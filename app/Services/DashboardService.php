@@ -257,6 +257,7 @@ class DashboardService
                        ce.slug,
                        ce.tipo,
                        ce.modalidade,
+                       ce.thumbnail,
                        c.nome AS categoria_nome,
                        SUM(pi.quantidade) AS total_vendido,
                        COUNT(DISTINCT p.id) AS total_pedidos,
@@ -267,7 +268,7 @@ class DashboardService
                 INNER JOIN cursos_eventos ce ON ce.id = pi.curso_evento_id
                 LEFT JOIN categorias c ON c.id = ce.categoria_id
                 WHERE ' . $params['where'] . '
-                GROUP BY ce.id, ce.nome, ce.slug, ce.tipo, ce.modalidade, c.nome
+                GROUP BY ce.id, ce.nome, ce.slug, ce.tipo, ce.modalidade, ce.thumbnail, c.nome
                 ORDER BY receita DESC, total_vendido DESC, ce.nome ASC
                 LIMIT 10';
 

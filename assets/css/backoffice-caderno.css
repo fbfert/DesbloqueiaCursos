@@ -239,3 +239,268 @@ body.bo-body {
 @media (min-width: 1280px) {
     body.bo-body.assistente-aberto .bo-main { margin-right: 410px; }
 }
+
+/* ============ Parte 2: componentes comuns ============
+ * Reestilo das classes que as telas já usam (admin-page, status-card,
+ * admin-table, button-link, badge…) e as classes novas bo-*.
+ * Regra: enfeite de caderno só em volta do dado; tabelas e números retos.
+ */
+
+/* ---- cabeçalho da página ---- */
+.bo-body .admin-page { padding: 6px 0 24px; }
+.bo-body .admin-page__header,
+.bo-body .bo-cab {
+    position: relative; padding: 0 0 14px; margin: 0 0 18px;
+    border: 0; border-bottom: 1px dashed var(--linha); border-radius: 0;
+    background: transparent; box-shadow: none;
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 18px;
+}
+.bo-body .admin-page__title,
+.bo-body .bo-cab h1,
+.bo-body .page-header h1, .bo-body .page-header h2 {
+    margin: 0; font-family: var(--serif); font-weight: 400; font-size: 38px; line-height: 1.05;
+    color: var(--violeta); letter-spacing: 0;
+}
+.bo-body .admin-page__subtitle,
+.bo-body .bo-nota {
+    margin: 4px 0 0; max-width: 78ch; font: 400 16px/1.35 var(--mao); color: var(--tinta);
+}
+.bo-body .admin-page__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.bo-body .admin-page__content { display: grid; gap: 16px; }
+
+/* ---- cartões de número ---- */
+.bo-body .admin-page__metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; width: 100%; margin-top: 4px; }
+.bo-body .admin-page__metric,
+.bo-body .admin-metric-card,
+.bo-body .bo-kpi {
+    display: grid; gap: 2px; padding: 12px 14px;
+    background: #fff; border: 1px solid var(--linha); border-radius: 10px; box-shadow: none;
+}
+.bo-body .admin-page__metric-label,
+.bo-body .bo-kpi small { color: var(--texto2); font: 600 11.5px var(--sans); letter-spacing: .04em; text-transform: uppercase; }
+.bo-body .admin-page__metric-value,
+.bo-body .bo-kpi b {
+    font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.1; color: var(--violeta);
+    font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bo-body .admin-page__metric-help,
+.bo-body .bo-kpi em { color: var(--texto2); font-size: 12px; font-style: normal; }
+.bo-body .bo-kpi--alerta { background: var(--postit); border: 0; transform: rotate(.8deg); box-shadow: 0 8px 14px -10px rgba(0,0,0,.45); }
+
+/* ---- caixas ---- */
+.bo-body .status-card,
+.bo-body .admin-card,
+.bo-body .panel,
+.bo-body .admin-section {
+    padding: 14px 16px; background: #fff; border: 1px solid var(--linha); border-radius: 10px; box-shadow: none; color: var(--violeta);
+}
+.bo-body .status-card:hover { border-color: var(--linha); }
+.bo-body .status-card strong { color: var(--violeta); }
+.bo-body .status-card > h2, .bo-body .status-card > h3,
+.bo-body .panel-header h2, .bo-body .panel-header h3,
+.bo-body .admin-section__title,
+.bo-body .admin-section > h2 {
+    font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.15; color: var(--violeta); margin-top: 0;
+}
+.bo-body .panel-header { border-bottom: 0; padding: 0; margin-bottom: 10px; }
+.bo-body .muted { color: var(--texto2); }
+.bo-body hr { border: 0; border-top: 1px dashed var(--linha); }
+
+/* ---- tabelas: brancas e retas ---- */
+.bo-body .table-wrap,
+.bo-body .table-wrapper {
+    overflow-x: auto; max-width: 100%; background: #fff; border: 1px solid var(--linha); border-radius: 10px;
+}
+.bo-body .status-card .table-wrap, .bo-body .status-card .table-wrapper,
+.bo-body .panel .table-wrap, .bo-body .admin-section .table-wrap { border: 0; border-radius: 0; }
+.bo-body .admin-table,
+.bo-body .bo-tabela,
+.bo-body table.table { width: 100%; border-collapse: collapse; background: #fff; font-variant-numeric: tabular-nums; }
+.bo-body .admin-table th,
+.bo-body .bo-tabela th,
+.bo-body table.table th {
+    text-align: left; padding: 9px 12px; background: #faf8ff; color: var(--texto2);
+    font: 600 11.5px var(--sans); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
+    border-bottom: 1.5px solid var(--violeta);
+}
+.bo-body .admin-table td,
+.bo-body .bo-tabela td,
+.bo-body table.table td {
+    padding: 9px 12px; border-bottom: 1px solid var(--linha-suave); color: var(--violeta); font-size: 13.5px;
+    vertical-align: middle;
+}
+.bo-body .admin-table tr:last-child td, .bo-body .bo-tabela tr:last-child td { border-bottom: 0; }
+.bo-body .admin-table tbody tr:hover td,
+.bo-body .bo-tabela tbody tr:hover td,
+.bo-body table.table tbody tr:hover td { background: #fffaf0; }
+.bo-body .admin-table td a:not(.button-link),
+.bo-body .bo-tabela td a:not(.button-link) { color: var(--tinta); font-weight: 600; text-decoration: none; }
+.bo-body .admin-table td a:not(.button-link):hover { text-decoration: underline; }
+.bo-body .bo-v, .bo-body td.bo-v { white-space: nowrap; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bo-body .bo-neg { color: var(--vermelho); }
+.bo-body .bo-pos { color: var(--verde); }
+.bo-body .bo-ic { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: #f1eefb; color: var(--violeta); }
+.bo-body .bo-ic--despesa { background: #fdecea; color: var(--vermelho); }
+.bo-body .bo-ic--receita { background: #e6f4ec; color: var(--verde); }
+.bo-body .bo-mini { display: block; color: var(--texto2); font-size: 11.5px; font-weight: 400; }
+
+/* ---- botões ---- */
+.bo-body .button-link {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 36px; padding: 7px 14px; border-radius: 8px;
+    border: 1.5px solid var(--linha); background: #fff; color: var(--violeta);
+    font: 600 13.5px/1.2 var(--sans); text-decoration: none; box-shadow: none; transform: none;
+    cursor: pointer; white-space: nowrap;
+}
+.bo-body .button-link:hover { border-color: var(--violeta); color: var(--violeta); transform: none; box-shadow: none; }
+.bo-body .button-link--primary,
+.bo-body button.button-link--primary {
+    background: var(--laranja); border-color: var(--laranja); color: #fff; box-shadow: 0 4px 10px -6px rgba(184,74,0,.7);
+}
+.bo-body .button-link--primary:hover { background: #e85f00; border-color: #e85f00; color: #fff; box-shadow: 0 4px 10px -6px rgba(184,74,0,.7); }
+.bo-body .button-link--ghost { background: transparent; border-color: var(--linha); color: var(--texto2); }
+.bo-body .button-link--ghost:hover { border-color: var(--violeta); color: var(--violeta); }
+.bo-body .button-link--danger { background: #fff; border-color: rgba(194,54,43,.45); color: var(--vermelho); }
+.bo-body .button-link--danger:hover { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+.bo-body .button-link--small, .bo-body .button-link--sm { min-height: 30px; padding: 4px 10px; font-size: 12.5px; }
+.bo-body .button-link[disabled], .bo-body .button-link.is-disabled { opacity: .5; cursor: not-allowed; }
+.bo-body .admin-icon-btn { border-radius: 8px; border: 1.5px solid var(--linha); background: #fff; color: var(--violeta); }
+.bo-body .cta-group, .bo-body .split-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---- campos: linha de caderno ----
+ * :where() segura a especificidade em (0,2,1): ganha do .app-admin input e do
+ * .app-admin .admin-form input; CSS de tela carregado depois (ex.: .painel-periodo) ganha.
+ */
+body.bo-body .bo-conteudo :where(input[type="text"], input[type="email"], input[type="password"], input[type="number"],
+    input[type="url"], input[type="search"], input[type="tel"], input[type="date"], input[type="month"], input[type="time"],
+    input[type="datetime-local"], input:not([type]), select) {
+    width: 100%; min-height: 38px; padding: 7px 4px; border: 0; border-bottom: 2px solid var(--pauta); border-radius: 0;
+    background: transparent; color: var(--violeta); font: 500 14px var(--sans); box-shadow: none;
+}
+body.bo-body .bo-conteudo :where(select) { padding-right: 22px; cursor: pointer; }
+body.bo-body .bo-conteudo :where(textarea) {
+    width: 100%; padding: 10px 12px; border: 1.5px solid var(--linha); border-radius: 8px;
+    background: #fff; color: var(--violeta); font: 400 14px/1.5 var(--sans); box-shadow: none;
+}
+body.bo-body .bo-conteudo :where(input, select, textarea):focus {
+    outline: none; border-color: var(--laranja); background: #fffaf3; box-shadow: none;
+}
+body.bo-body .bo-conteudo :where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--laranja); width: auto; min-height: 0; }
+body.bo-body .bo-conteudo :where(input[type="file"]) { width: 100%; padding: 10px; border: 1.5px dashed var(--linha); border-radius: 10px; background: #fff; color: var(--texto2); }
+body.bo-body .bo-conteudo :where(input, textarea)::placeholder { color: var(--apagado); }
+body.bo-body .bo-conteudo :where(label) { color: var(--violeta); font-size: 12.5px; font-weight: 600; }
+body.bo-body .bo-conteudo :where(label.checkbox, .checkbox-inline) { font-size: 13.5px; font-weight: 500; }
+.bo-body .bo-conteudo .form-grid { gap: 14px 18px; }
+body.bo-body .bo-conteudo :where(small.muted, .field-help, .form-help) { font: 400 13.5px/1.35 var(--mao); color: var(--tinta); }
+
+/* ---- filtros ---- */
+.bo-body .admin-filters,
+.bo-body .bo-filtros {
+    padding: 10px 14px 12px; background: #fff; border: 1px dashed var(--linha); border-radius: 10px; box-shadow: none;
+}
+.bo-body .bo-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; }
+.bo-body .bo-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+    background: #f1eefb; color: var(--violeta); font: 600 12px var(--sans); text-decoration: none;
+}
+.bo-body .bo-chip:hover { background: #e6dff7; }
+.bo-body .bo-chip::after { content: "✕"; font-size: 10px; color: var(--texto2); }
+
+/* ---- selos de status ---- */
+.bo-body .badge, .bo-body .pill, .bo-body .bo-selo {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+    background: transparent; border: 1.5px solid currentColor; color: var(--laranja-texto);
+    font: 600 11.5px/1.5 var(--sans); white-space: nowrap;
+}
+.bo-body .badge::before, .bo-body .bo-selo::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.bo-body .badge--success, .bo-body .bo-selo.verde, .bo-body .pill--success { color: var(--verde); }
+.bo-body .badge--warn, .bo-body .badge--danger, .bo-body .bo-selo.vermelho, .bo-body .pill--alert { color: var(--vermelho); }
+.bo-body .badge--soft, .bo-body .pill--soft, .bo-body .bo-selo.apagado { color: var(--texto2); }
+.bo-body .badge--info, .bo-body .bo-selo.tinta, .bo-body .pill { color: var(--tinta); }
+.bo-body .bo-selo.laranja { color: var(--laranja-texto); }
+
+/* ---- mensagens ---- */
+.bo-body .auth-message, .bo-body .alert, .bo-body .admin-warning-box {
+    margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--linha); border-left: 4px solid var(--tinta);
+    background: #fff; color: var(--violeta);
+}
+.bo-body .auth-message-success, .bo-body .alert-success { border-left-color: var(--verde); background: #f1f9f4; }
+.bo-body .auth-message-error, .bo-body .alert-danger, .bo-body .alert-error { border-left-color: var(--vermelho); background: #fdf3f2; }
+.bo-body .alert-warning, .bo-body .admin-warning-box { border: 0; border-left: 0; background: var(--postit); color: #3b2f14; box-shadow: 0 6px 12px -9px rgba(0,0,0,.4); }
+
+/* ---- post-it, foto colada, vazio ---- */
+.bo-body .bo-postit {
+    background: var(--postit); color: #3b2f14; padding: 14px 16px; transform: rotate(1deg);
+    box-shadow: 0 8px 14px -10px rgba(0,0,0,.45); font-size: 13.5px; line-height: 1.45;
+}
+.bo-body .bo-postit > b:first-child { display: block; font: 400 18px var(--mao); margin-bottom: 4px; }
+.bo-body .bo-foto {
+    display: inline-grid; place-items: center; flex: none; width: 46px; height: 46px; overflow: hidden;
+    background: #fff; padding: 3px 3px 7px; box-shadow: var(--sombra-papel); transform: rotate(-2deg);
+    font-family: var(--serif); font-size: 22px; color: var(--tinta);
+}
+.bo-body .bo-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bo-body .bo-foto--vazia { background: #fff; background-image: repeating-linear-gradient(transparent 0 9px, var(--pauta) 9px 10px); }
+.bo-body :nth-child(even) > .bo-foto { transform: rotate(1.5deg); }
+.bo-body .bo-vazio, .bo-body .area-curso-empty-state, .bo-body .painel-vazio {
+    display: flex; gap: 14px; align-items: center; padding: 14px 16px; border: 1.5px dashed var(--linha); border-radius: 10px;
+    color: var(--texto2); background: transparent;
+}
+
+/* ---- detalhes, listas ---- */
+.bo-body details > summary { color: var(--violeta); }
+.bo-body .detail-list dt, .bo-body .summary-list dt { color: var(--texto2); }
+.bo-body .card-link, .bo-body .admin-shortcut {
+    background: #fff; border: 1px solid var(--linha); border-radius: 10px; color: var(--violeta); box-shadow: none; text-decoration: none;
+}
+.bo-body .card-link:hover, .bo-body .admin-shortcut:hover { border-color: var(--laranja); }
+
+@media (max-width: 900px) {
+    .bo-body .admin-page__title, .bo-body .bo-cab h1 { font-size: 30px; }
+    .bo-body .admin-page__actions { margin-left: 0; }
+    .bo-body .admin-page__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bo-body .admin-page__metric-value { font-size: 24px; }
+    .bo-body .form-grid, .bo-body .admin-form-grid { grid-template-columns: 1fr !important; }
+}
+
+/* Muitas telas abrem a caixa com um <strong> como título. */
+.bo-body .status-card > strong:first-child,
+.bo-body .admin-section > strong:first-child {
+    display: block; margin-bottom: 10px; font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.15;
+}
+
+/* Botões sem classe (algumas telas antigas usam <button type="submit"> puro). */
+.bo-body .bo-conteudo button:not([class]) {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 7px 14px;
+    border-radius: 8px; border: 1.5px solid var(--laranja); background: var(--laranja); color: #fff;
+    font: 600 13.5px/1.2 var(--sans); cursor: pointer;
+}
+.bo-body .bo-conteudo button:not([class]):hover { background: #e85f00; border-color: #e85f00; }
+.bo-body .bo-conteudo button[type="button"]:not([class]) { background: #fff; color: var(--violeta); border-color: var(--linha); }
+.bo-body .bo-curso { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.bo-body .bo-curso > span:last-child { min-width: 0; }
+.bo-body .bo-curso { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.bo-body .bo-curso > span:last-child { min-width: 0; }
+
+/* Botão sem classe dentro de tabela é ação de linha: neutro, não principal. */
+.bo-body .bo-conteudo td button:not([class]) { background: #fff; color: var(--violeta); border-color: var(--linha); min-height: 32px; padding: 5px 12px; }
+.bo-body .bo-conteudo td button:not([class]):hover { border-color: var(--violeta); background: #fff; }
+
+/* Painel inicial: títulos e números na tipografia do caderno. */
+.bo-body .painel .painel-titulo { font-family: var(--serif); font-weight: 400; font-size: 26px; color: var(--violeta); }
+.bo-body .painel .painel-titulo-linha h3,
+.bo-body .painel .painel-grafico__cabecalho h3 { font-family: var(--serif); font-weight: 400; font-size: 21px; color: var(--violeta); }
+.bo-body .painel .painel-kpi { background: #fff; border-color: var(--linha); border-radius: 10px; box-shadow: none; }
+.bo-body .painel .painel-kpi__valor { font-family: var(--serif); font-weight: 400; font-size: 27px; font-variant-numeric: tabular-nums; }
+.bo-body .painel .painel-kpi__valor--duplo { font-size: 17px; font-family: var(--sans); font-weight: 600; }
+.bo-body .painel .painel-pendencia__numero { font-family: var(--serif); font-weight: 400; font-size: 30px; }
+.bo-body .painel .painel-pendencia { background: #fff; border-radius: 10px; }
+
+/* A página é uma grade: sem isto, uma tabela larga estica a coluna e a folha
+   inteira estoura no celular. A tabela rola dentro do próprio quadro. */
+.bo-body .admin-page { grid-template-columns: minmax(0, 1fr); }
+.bo-body .admin-page > *, .bo-body .admin-page__content > * { min-width: 0; }
+.bo-body .admin-page__header > .admin-page__metrics { flex: 1 1 100%; }
+@media (max-width: 900px) {
+    .bo-body .admin-page__header { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+}
