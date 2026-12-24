@@ -7,6 +7,7 @@ use App\Core\Logger;
 use App\Models\FinCategoria;
 use App\Models\FinCentroCusto;
 use App\Models\FinConta;
+use App\Models\FinFavorecido;
 use App\Models\FinLancamento;
 use App\Models\FinTaxaMeio;
 use PDO;
@@ -434,6 +435,7 @@ class FinanceiroGerencialService
             'centro_custo_id' => isset($q['centro_custo_id']) ? (int) $q['centro_custo_id'] : 0,
             'curso_evento_id' => isset($q['curso_evento_id']) ? (int) $q['curso_evento_id'] : 0,
             'turma_id' => isset($q['turma_id']) ? (int) $q['turma_id'] : 0,
+            'favorecido_id' => isset($q['favorecido_id']) ? (int) $q['favorecido_id'] : 0,
             'origem' => isset($q['origem']) && in_array($q['origem'], array('manual', 'automatico'), true) ? $q['origem'] : '',
         );
         if ($f['competencia_fim'] === '') {
@@ -467,6 +469,7 @@ class FinanceiroGerencialService
             'centros' => $this->centroModel->all($somenteAtivos),
             'cursos' => $pdo->query('SELECT id, nome, tipo FROM cursos_eventos WHERE deleted_at IS NULL ORDER BY nome ASC')->fetchAll(PDO::FETCH_ASSOC),
             'turmas' => $pdo->query('SELECT t.id, t.nome, t.curso_evento_id FROM turmas t WHERE t.deleted_at IS NULL ORDER BY t.nome ASC')->fetchAll(PDO::FETCH_ASSOC),
+            'favorecidos' => (new FinFavorecido())->all($somenteAtivos),
         );
     }
 
@@ -504,6 +507,7 @@ class FinanceiroGerencialService
             'centro_custo_id' => !empty($data['centro_custo_id']) ? (int) $data['centro_custo_id'] : null,
             'curso_evento_id' => !empty($data['curso_evento_id']) ? (int) $data['curso_evento_id'] : null,
             'turma_id' => !empty($data['turma_id']) ? (int) $data['turma_id'] : null,
+            'favorecido_id' => !empty($data['favorecido_id']) ? (int) $data['favorecido_id'] : null,
             'numero_documento' => self::textoOuNull(isset($data['numero_documento']) ? $data['numero_documento'] : '', 80),
             'descricao' => self::textoOuNull(isset($data['descricao']) ? $data['descricao'] : '', 255),
         );
@@ -597,6 +601,15 @@ class FinanceiroGerencialService
                 $erros[] = 'Centro de custo não encontrado.';
             } elseif (empty($centro['ativo']) && (!$atual || (int) $atual['centro_custo_id'] !== (int) $centro['id'])) {
                 $erros[] = 'O centro de custo "' . $centro['nome'] . '" está desativado.';
+            }
+        }
+
+        if (!empty($p['favorecido_id'])) {
+            $favorecido = (new FinFavorecido())->findById($p['favorecido_id']);
+            if (!$favorecido) {
+                $erros[] = 'Favorecido não encontrado.';
+            } elseif (empty($favorecido['ativo']) && (!$atual || (int) $atual['favorecido_id'] !== (int) $favorecido['id'])) {
+                $erros[] = 'O favorecido "' . $favorecido['nome'] . '" está desativado.';
             }
         }
 
@@ -738,7 +751,7 @@ class FinanceiroGerencialService
         $model = $this->lancamentoModel;
         $gerador = function () use ($model, $filtros, $por, $mes) {
             yield "\xEF\xBB\xBF" . self::csvRow(array('Lançamentos — ' . ($por === 'competencia' ? 'competência ' : 'caixa de ') . $mes));
-            yield self::csvRow(array('Data de caixa', 'Competência', 'Tipo', 'Valor', 'Conta', 'Conta de destino', 'Categoria', 'Código contábil', 'Grupo da DRE', 'Centro de custo', 'Curso/evento', 'Turma', 'Documento', 'Descrição', 'Origem', 'ID'));
+            yield self::csvRow(array('Data de caixa', 'Competência', 'Tipo', 'Valor', 'Conta', 'Conta de destino', 'Categoria', 'Código contábil', 'Grupo da DRE', 'Centro de custo', 'Favorecido', 'CPF/CNPJ', 'Curso/evento', 'Turma', 'Documento', 'Descrição', 'Origem', 'ID'));
             foreach ($model->listar($filtros, 0) as $l) {
                 $sinal = $l['tipo'] === 'receita' ? 1 : -1;
                 yield self::csvRow(array(
@@ -752,6 +765,8 @@ class FinanceiroGerencialService
                     (string) $l['codigo_contabil'],
                     $l['grupo_dre'] !== null && isset(self::GRUPOS_DRE[$l['grupo_dre']]) ? self::GRUPOS_DRE[$l['grupo_dre']] : '',
                     (string) $l['centro_custo_nome'],
+                    (string) $l['favorecido_nome'],
+                    $l['favorecido_documento'] ? FinFavorecidoService::formatarDocumento($l['favorecido_documento']) : '',
                     (string) $l['curso_nome'],
                     (string) $l['turma_nome'],
                     (string) $l['numero_documento'],

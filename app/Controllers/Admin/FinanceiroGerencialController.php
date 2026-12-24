@@ -10,6 +10,7 @@ use App\Core\Session;
 use App\Core\StreamedResponse;
 use App\Core\View;
 use App\Services\FinanceiroGerencialService;
+use App\Services\FinFavorecidoService;
 use App\Services\LancamentoAutomaticoService;
 
 /**
@@ -271,6 +272,59 @@ class FinanceiroGerencialController extends Controller
         $result = $this->service->salvarTaxa($request->all(), Session::get('usuario_id'), $request->ip(), $request->userAgent());
 
         return $this->depoisDeSalvar($request, $result, '/admin/financeiro/taxas', '/admin/financeiro/taxas/criar', '/admin/financeiro/taxas/editar?id={id}', 'Taxa salva.');
+    }
+
+    // ------------------------------------------------------------------
+    // Fornecedores e favorecidos (openspec/changes/financeiro-favorecidos)
+    // ------------------------------------------------------------------
+
+    public function favorecidos(Request $request)
+    {
+        $busca = trim((string) $request->query('busca', ''));
+
+        return $this->view('admin/financeiro/favorecidos/index', array_merge($this->flash('Fornecedores e favorecidos'), array(
+            'busca' => $busca,
+            'favorecidos' => (new FinFavorecidoService())->listar($busca),
+        )));
+    }
+
+    public function favorecidoCriar(Request $request)
+    {
+        return $this->formFavorecido(null);
+    }
+
+    public function favorecidoEditar(Request $request)
+    {
+        $favorecido = (new FinFavorecidoService())->buscar((int) $request->query('id', 0));
+        if (!$favorecido) {
+            Session::flash('errors', array('Favorecido não encontrado.'));
+            return $this->redirect('/admin/financeiro/favorecidos');
+        }
+
+        return $this->formFavorecido($favorecido);
+    }
+
+    private function formFavorecido(?array $favorecido)
+    {
+        return $this->view('admin/financeiro/favorecidos/form', array_merge($this->flash($favorecido ? 'Editar favorecido' : 'Novo favorecido'), array(
+            'favorecido' => $favorecido,
+            'categorias' => $this->service->listarCategorias(true),
+        )));
+    }
+
+    public function favorecidoSalvar(Request $request)
+    {
+        $result = (new FinFavorecidoService())->salvar($request->all(), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+
+        return $this->depoisDeSalvar($request, $result, '/admin/financeiro/favorecidos', '/admin/financeiro/favorecidos/criar', '/admin/financeiro/favorecidos/editar?id={id}', 'Favorecido salvo.');
+    }
+
+    public function favorecidoExcluir(Request $request)
+    {
+        $result = (new FinFavorecidoService())->excluir((int) $request->input('id', 0), (string) $request->input('justificativa', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Favorecido excluído. Ele está na lixeira.');
+
+        return $this->redirect('/admin/financeiro/favorecidos');
     }
 
     // ------------------------------------------------------------------

@@ -10,7 +10,7 @@ class FinLancamento
 {
     const COLUNAS = array(
         'tipo', 'status', 'data_caixa', 'competencia', 'valor', 'conta_id', 'conta_destino_id',
-        'categoria_id', 'centro_custo_id', 'curso_evento_id', 'turma_id', 'origem', 'origem_tipo',
+        'categoria_id', 'centro_custo_id', 'curso_evento_id', 'turma_id', 'favorecido_id', 'origem', 'origem_tipo',
         'origem_id', 'chave_idempotencia', 'estorno_de_id', 'numero_documento', 'descricao',
         'anexo_caminho', 'anexo_nome_original', 'criado_por_usuario_id',
     );
@@ -82,7 +82,7 @@ class FinLancamento
     {
         $permitidas = array(
             'tipo', 'data_caixa', 'competencia', 'valor', 'conta_id', 'conta_destino_id', 'categoria_id',
-            'centro_custo_id', 'curso_evento_id', 'turma_id', 'numero_documento', 'descricao',
+            'centro_custo_id', 'curso_evento_id', 'turma_id', 'favorecido_id', 'numero_documento', 'descricao',
             'anexo_caminho', 'anexo_nome_original',
         );
         $sets = array();
@@ -116,7 +116,8 @@ class FinLancamento
         $where = $this->where($filtros, $params);
         $sql = 'SELECT l.*, c.nome AS conta_nome, cd.nome AS conta_destino_nome,
                        cat.nome AS categoria_nome, cat.codigo_contabil, cat.grupo_dre,
-                       cc.nome AS centro_custo_nome, ce.nome AS curso_nome, t.nome AS turma_nome
+                       cc.nome AS centro_custo_nome, ce.nome AS curso_nome, t.nome AS turma_nome,
+                       fav.nome AS favorecido_nome, fav.documento AS favorecido_documento
                 FROM fin_lancamentos l
                 INNER JOIN fin_contas c ON c.id = l.conta_id
                 LEFT JOIN fin_contas cd ON cd.id = l.conta_destino_id
@@ -124,6 +125,7 @@ class FinLancamento
                 LEFT JOIN fin_centros_custo cc ON cc.id = l.centro_custo_id
                 LEFT JOIN cursos_eventos ce ON ce.id = l.curso_evento_id
                 LEFT JOIN turmas t ON t.id = l.turma_id
+                LEFT JOIN fin_favorecidos fav ON fav.id = l.favorecido_id
                 WHERE ' . $where . '
                 ORDER BY l.data_caixa ASC, l.id ASC';
         if ($limite > 0) {
@@ -237,6 +239,10 @@ class FinLancamento
         if (!empty($f['curso_evento_id'])) {
             $w[] = 'l.curso_evento_id = :curso';
             $params['curso'] = (int) $f['curso_evento_id'];
+        }
+        if (!empty($f['favorecido_id'])) {
+            $w[] = 'l.favorecido_id = :favorecido';
+            $params['favorecido'] = (int) $f['favorecido_id'];
         }
         if (!empty($f['turma_id'])) {
             $w[] = 'l.turma_id = :turma';

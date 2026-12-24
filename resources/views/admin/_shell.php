@@ -68,6 +68,7 @@ $menu = array(
         array('label' => 'Visão geral', 'href' => '/admin/financeiro', 'icon' => '₪', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Lançamentos', 'href' => '/admin/financeiro/lancamentos', 'icon' => '⇅', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Contas', 'href' => '/admin/financeiro/contas', 'icon' => '▤', 'permissions_any' => array('financeiro.ver')),
+        array('label' => 'Fornecedores e favorecidos', 'href' => '/admin/financeiro/favorecidos', 'icon' => '☺', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Plano de contas', 'href' => '/admin/financeiro/categorias', 'icon' => '☰', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Centros de custo', 'href' => '/admin/financeiro/centros-custo', 'icon' => '◧', 'permissions_any' => array('financeiro.ver')),
         array('label' => 'Taxas de pagamento', 'href' => '/admin/financeiro/taxas', 'icon' => '%', 'permissions_any' => array('financeiro.ver')),

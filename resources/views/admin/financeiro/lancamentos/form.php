@@ -120,6 +120,28 @@ foreach ($opcoes['contas'] as $c) {
         </label>
 
         <?php if (!$automatico): ?>
+            <?php
+            $favorecidos = isset($opcoes['favorecidos']) ? $opcoes['favorecidos'] : array();
+            $favAtual = (string) $value('favorecido_id');
+            $temFavAtual = $favAtual === '';
+            foreach ($favorecidos as $fv) {
+                $temFavAtual = $temFavAtual || (string) $fv['id'] === $favAtual;
+            }
+            ?>
+            <label>
+                <span>Favorecido (opcional) · <a href="/admin/financeiro/favorecidos/criar" target="_blank" rel="noopener">cadastrar</a></span>
+                <select name="favorecido_id" id="lanc-favorecido">
+                    <option value="">Nenhum</option>
+                    <?php if (!$temFavAtual && is_array($lancamento) && !empty($lancamento['favorecido_id'])): ?>
+                        <option value="<?php echo (int) $lancamento['favorecido_id']; ?>" selected>Favorecido atual (desativado)</option>
+                    <?php endif; ?>
+                    <?php foreach ($favorecidos as $fv): ?>
+                        <option value="<?php echo (int) $fv['id']; ?>" data-categoria="<?php echo (int) $fv['categoria_padrao_id']; ?>" <?php echo $sel($favAtual, $fv['id']); ?>>
+                            <?php echo Helpers::e($fv['nome'] . (!empty($fv['documento']) ? ' — ' . \App\Services\FinFavorecidoService::formatarDocumento($fv['documento']) : '')); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
             <label>
                 Curso/evento (opcional)
                 <select name="curso_evento_id">
@@ -187,6 +209,18 @@ foreach ($opcoes['contas'] as $c) {
 
     tipo.addEventListener('change', atualizar);
     atualizar();
+
+    // Sugere a categoria padrão do favorecido quando a categoria ainda está vazia.
+    var favorecido = document.getElementById('lanc-favorecido');
+    if (favorecido) {
+        favorecido.addEventListener('change', function () {
+            var op = favorecido.options[favorecido.selectedIndex];
+            var sugerida = op ? op.getAttribute('data-categoria') : '';
+            if (!sugerida || sugerida === '0' || categoria.value) { return; }
+            var alvo = categoria.querySelector('option[value="' + sugerida + '"]');
+            if (alvo && !alvo.disabled) { categoria.value = sugerida; }
+        });
+    }
 })();
 </script>
 <?php endif; ?>

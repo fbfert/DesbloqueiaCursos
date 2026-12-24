@@ -114,6 +114,15 @@ $queryAtual = http_build_query($f);
                 </select>
             </label>
             <label>
+                Favorecido
+                <select name="favorecido_id">
+                    <option value="0">Todos</option>
+                    <?php foreach ((isset($opcoes['favorecidos']) ? $opcoes['favorecidos'] : array()) as $fv): ?>
+                        <option value="<?php echo (int) $fv['id']; ?>" <?php echo $sel($f['favorecido_id'], $fv['id']); ?>><?php echo Helpers::e($fv['nome']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>
                 Origem
                 <select name="origem">
                     <option value="">Todas</option>
@@ -160,11 +169,11 @@ $queryAtual = http_build_query($f);
         <div class="table-wrap">
             <table class="admin-table">
                 <thead>
-                    <tr><th>Caixa</th><th>Competência</th><th>Tipo</th><th>Valor</th><th>Conta</th><th>Categoria</th><th>Centro de custo</th><th>Curso/turma</th><th>Descrição</th><th>Origem</th><th>Ações</th></tr>
+                    <tr><th>Caixa</th><th>Competência</th><th>Tipo</th><th>Valor</th><th>Conta</th><th>Categoria</th><th>Centro de custo</th><th>Favorecido</th><th>Curso/turma</th><th>Descrição</th><th>Origem</th><th>Ações</th></tr>
                 </thead>
                 <tbody>
                     <?php if (empty($lancamentos)): ?>
-                        <tr><td colspan="11">Nenhum lançamento no filtro.</td></tr>
+                        <tr><td colspan="12">Nenhum lançamento no filtro.</td></tr>
                     <?php endif; ?>
                     <?php foreach ($lancamentos as $l): ?>
                         <tr>
@@ -175,6 +184,7 @@ $queryAtual = http_build_query($f);
                             <td><?php echo Helpers::e($l['conta_nome'] . ($l['tipo'] === 'transferencia' ? ' → ' . $l['conta_destino_nome'] : '')); ?></td>
                             <td><?php echo Helpers::e($l['categoria_nome']); ?></td>
                             <td><?php echo Helpers::e($l['centro_custo_nome']); ?></td>
+                            <td><?php echo Helpers::e($l['favorecido_nome']); ?></td>
                             <td><?php echo Helpers::e(trim($l['curso_nome'] . ($l['turma_nome'] ? ' / ' . $l['turma_nome'] : ''))); ?></td>
                             <td>
                                 <?php echo Helpers::e($l['descricao']); ?>

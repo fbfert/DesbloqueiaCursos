@@ -91,6 +91,30 @@ A tela de lançamentos tem filtros:
 Ela mostra o total de receitas, de despesas e o resultado do filtro, além da **soma por categoria**.
 Filtrar por uma categoria de primeiro nível inclui as subcategorias.
 
+## 3.1. Fornecedores e favorecidos (fase 2, migration 086)
+
+Financeiro > Fornecedores e favorecidos. Aqui você cadastra para quem a empresa paga, como
+hospedagem, contador, designer e gráfica, e de quem recebe fora das vendas do site. Cada cadastro
+tem:
+
+- pessoa física ou jurídica, com CPF ou CNPJ;
+- nome e nome fantasia, e-mail e telefone;
+- chave PIX e dados bancários;
+- uma **categoria padrão**.
+
+O CPF ou CNPJ é opcional. Quando informado, ele é validado e não pode repetir: o sistema avisa quem
+já usa aquele documento.
+
+Ao lançar uma despesa, escolha o **favorecido**. Se a categoria ainda estiver vazia, a categoria
+padrão dele é preenchida sozinha.
+
+A lista de favorecidos mostra quanto foi **pago** e **recebido** nos últimos 12 meses, e o nome
+abre os lançamentos daquele favorecido. A lista de lançamentos filtra por favorecido, e a
+exportação para o contador traz as colunas Favorecido e CPF/CNPJ.
+
+Favorecido com lançamentos não é excluído: desative-o na edição. Ele some dos lançamentos novos e
+continua nos antigos.
+
 ## 4. Plano de contas e código contábil
 
 Financeiro > Plano de contas. As categorias têm até dois níveis, por exemplo "Tecnologia" com a
