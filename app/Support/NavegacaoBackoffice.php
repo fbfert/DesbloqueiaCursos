@@ -81,6 +81,9 @@ class NavegacaoBackoffice
     public function localizar($perfil, $path, array $menu)
     {
         $caminho = '/' . trim((string) parse_url((string) $path, PHP_URL_PATH), '/');
+        // Desempate: telas com o mesmo caminho (os cursos do revisor) ganham pela querystring.
+        $consulta = array();
+        parse_str((string) parse_url((string) $path, PHP_URL_QUERY), $consulta);
         $achado = array('area' => null, 'divisoria' => null, 'tela' => null, 'migalhas' => array());
         $tamanho = -1;
 
@@ -94,8 +97,9 @@ class NavegacaoBackoffice
                         if ($prefixo === '') {
                             continue;
                         }
-                        if (($caminho === $prefixo || strpos($caminho, $prefixo . '/') === 0) && strlen($prefixo) > $tamanho) {
-                            $tamanho = strlen($prefixo);
+                        $pontos = strlen($prefixo) * 2 + ($this->consultaBate($tela['href'], $consulta) ? 1 : 0);
+                        if (($caminho === $prefixo || strpos($caminho, $prefixo . '/') === 0) && $pontos > $tamanho) {
+                            $tamanho = $pontos;
                             $achado = array(
                                 'area' => $area['chave'],
                                 'divisoria' => $i,
@@ -109,6 +113,23 @@ class NavegacaoBackoffice
         }
 
         return $achado;
+    }
+
+    /** A tela tem querystring e todos os parâmetros dela aparecem iguais na URL atual. */
+    private function consultaBate($href, array $consulta)
+    {
+        $daTela = array();
+        parse_str((string) parse_url((string) $href, PHP_URL_QUERY), $daTela);
+        if (empty($daTela)) {
+            return false;
+        }
+        foreach ($daTela as $chave => $valor) {
+            if (!isset($consulta[$chave]) || (string) $consulta[$chave] !== (string) $valor) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** Itens da busca rápida: telas permitidas e, no admin, capítulos do manual. */

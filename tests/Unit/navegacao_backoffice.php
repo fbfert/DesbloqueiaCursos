@@ -200,4 +200,48 @@ it('índice de busca traz rótulos com acento e só links internos', function ()
     }
     expect($temLancamentos)->toBeTrue();
 });
+describe('Revisor e professor no Fichário');
+
+it('revisor: menu traz os cursos dele e localizar marca a área de cursos', function () {
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), false));
+    $menu = $nav->menu('revisor', 1, array(array('id' => 5, 'nome' => 'NR-35')));
+    $hrefs = array();
+    foreach ($menu as $area) {
+        foreach ($area['divisorias'] as $div) {
+            foreach ($div['telas'] as $tela) {
+                $hrefs[] = $tela['href'];
+            }
+        }
+    }
+    expect(in_array('/revisor/curso?curso_id=5', $hrefs, true))->toBeTrue();
+    expect(in_array('/revisor', $hrefs, true))->toBeTrue();
+    $local = $nav->localizar('revisor', '/revisor/curso', $menu);
+    $area = null;
+    foreach ($menu as $a) {
+        if ($a['chave'] === $local['area']) {
+            $area = $a;
+        }
+    }
+    expect($area['rotulo'])->toBe('Cursos em revisão');
+    expect($local['tela'])->toBe('/revisor/curso?curso_id=5');
+});
+
+it('revisor sem cursos: só o painel, e a busca só tem telas dele', function () {
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), false));
+    expect(count($nav->menu('revisor', 1, array())))->toBe(1);
+    foreach ($nav->indiceBusca('revisor', 1, array(array('id' => 5, 'nome' => 'NR-35'))) as $item) {
+        expect(strpos($item['href'], '/revisor'))->toBe(0);
+        expect($item['tipo'])->toBe('tela');
+    }
+});
+
+it('revisor com dois cursos: marca o curso aberto pela querystring', function () {
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), false));
+    $menu = $nav->menu('revisor', 1, array(array('id' => 5, 'nome' => 'NR-35'), array('id' => 7, 'nome' => 'NR-10')));
+    expect($nav->localizar('revisor', '/revisor/curso?curso_id=7', $menu)['tela'])->toBe('/revisor/curso?curso_id=7');
+    expect($nav->localizar('revisor', '/revisor/curso/item?curso_id=7&item=3', $menu)['tela'])->toBe('/revisor/curso?curso_id=7');
+    $super = new NavegacaoBackoffice(new RbacFalsoNav(array(), true));
+    expect($super->localizar('admin', '/admin/financeiro/lancamentos/editar?id=3', $super->menu('admin', 1))['tela'])->toBe('/admin/financeiro/lancamentos');
+});
+
 exit(testes_resumo());

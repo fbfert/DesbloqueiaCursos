@@ -83,8 +83,8 @@ $shouldLoadConteudoAudio = strpos($requestPath, '/aluno/cursos/conteudo/item') =
     || (strpos($requestPath, '/area-curso') === 0 && !empty($_GET['aula_id']));
 $hidePublicChrome = !empty($hide_public_chrome) || !empty($hidePublicChrome);
 $hidePreFooterMenu = !empty($hide_pre_footer_menu) || !empty($hidePreFooterMenu);
-// Backoffice no caderno (Fichário): admin, por enquanto; revisor e professor entram depois.
-$usaBackofficeCaderno = $isAdmin;
+// Backoffice no caderno (Fichário): admin e revisor; o professor entra na sequência.
+$usaBackofficeCaderno = $isAdmin || $isRevisor;
 $scopeClass = $isAdmin ? 'app-admin' : ($isRevisor ? 'app-admin app-revisor' : ($isProfessor ? 'app-professor' : ($isAluno ? 'app-aluno' : 'app-public')));
 $publicMenu = array(
     array('label' => 'Início', 'href' => '/', 'active' => $requestPath === '/'),
