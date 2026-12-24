@@ -45,7 +45,7 @@ if (isset($cancel_url) && trim((string) $cancel_url) !== '') {
     $resolvedCancelUrl = admin_safe_return_to($return_to, '/admin/dashboard');
 }
 ?>
-<div class="cta-group full">
+<div class="cta-group full bo-barra">
     <?php if ($showSave): ?>
         <button type="submit" name="form_action" value="save" class="button-link button-link--primary"><?php echo htmlspecialchars($saveLabel, ENT_QUOTES, 'UTF-8'); ?></button>
     <?php endif; ?>
