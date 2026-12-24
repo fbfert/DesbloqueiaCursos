@@ -171,6 +171,23 @@ class CursoEvento
             $params['modalidade'] = $modalidade;
         }
 
+        // Mesma regra que a lista usa para mostrar o preço promocional:
+        // marcado como promoção E com valor promocional válido abaixo do valor cheio.
+        $promocao = isset($filters['promocao']) ? trim((string) $filters['promocao']) : '';
+        $condicaoPromo = '(ce.em_promocao = 1 AND ce.valor_promocional IS NOT NULL AND ce.valor_promocional >= 0 AND ce.valor_promocional < ce.valor)';
+        if ($promocao === 'sim') {
+            $sql .= ' AND ' . $condicaoPromo;
+        } elseif ($promocao === 'nao') {
+            $sql .= ' AND NOT ' . $condicaoPromo;
+        }
+
+        $destaque = isset($filters['destaque']) ? trim((string) $filters['destaque']) : '';
+        if ($destaque === 'sim') {
+            $sql .= ' AND ce.destaque = 1';
+        } elseif ($destaque === 'nao') {
+            $sql .= ' AND (ce.destaque = 0 OR ce.destaque IS NULL)';
+        }
+
         return $sql;
     }
 

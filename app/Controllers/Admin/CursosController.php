@@ -42,6 +42,8 @@ class CursosController extends Controller
             'status' => trim((string) $request->query('status', '')),
             'tipo' => trim((string) $request->query('tipo', '')),
             'modalidade' => trim((string) $request->query('modalidade', '')),
+            'promocao' => trim((string) $request->query('promocao', '')),
+            'destaque' => trim((string) $request->query('destaque', '')),
         );
         $page = (int) $request->query('page', 1);
 

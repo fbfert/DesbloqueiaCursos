@@ -42,6 +42,8 @@ if (!function_exists('cursosAdminQuery')) {
             'status' => isset($filters['status']) ? $filters['status'] : '',
             'tipo' => isset($filters['tipo']) ? $filters['tipo'] : '',
             'modalidade' => isset($filters['modalidade']) ? $filters['modalidade'] : '',
+            'promocao' => isset($filters['promocao']) ? $filters['promocao'] : '',
+            'destaque' => isset($filters['destaque']) ? $filters['destaque'] : '',
         );
 
         if ($page !== null) {
@@ -62,6 +64,9 @@ $categoriasSelecionadas = (int) ($filters['categoria_id'] ?? 0);
 $statusAtual = (string) ($filters['status'] ?? '');
 $tipoAtual = (string) ($filters['tipo'] ?? '');
 $modalidadeAtual = (string) ($filters['modalidade'] ?? '');
+$promocaoAtual = (string) ($filters['promocao'] ?? '');
+$destaqueAtual = (string) ($filters['destaque'] ?? '');
+$simNaoOptions = array('' => 'Todos', 'sim' => 'Sim', 'nao' => 'Não');
 $buscaAtual = (string) ($filters['busca'] ?? '');
 $statusAtivos = (int) ($statusTotals['ativo'] ?? count($cursosAtivos));
 $statusRascunho = (int) ($statusTotals['rascunho'] ?? count($cursosRascunho));
@@ -136,6 +141,20 @@ foreach ($modalidades as $modalidade) {
                     <select name="modalidade">
                         <?php foreach ($modalidadeOptions as $valor => $rotulo): ?>
                             <option value="<?php echo Helpers::e($valor); ?>" <?php echo $modalidadeAtual === $valor ? 'selected' : ''; ?>><?php echo Helpers::e($rotulo); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label>Em promoção
+                    <select name="promocao">
+                        <?php foreach ($simNaoOptions as $valor => $rotulo): ?>
+                            <option value="<?php echo Helpers::e($valor); ?>" <?php echo $promocaoAtual === $valor ? 'selected' : ''; ?>><?php echo Helpers::e($rotulo); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label>Em destaque
+                    <select name="destaque">
+                        <?php foreach ($simNaoOptions as $valor => $rotulo): ?>
+                            <option value="<?php echo Helpers::e($valor); ?>" <?php echo $destaqueAtual === $valor ? 'selected' : ''; ?>><?php echo Helpers::e($rotulo); ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>
