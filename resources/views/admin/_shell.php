@@ -35,6 +35,7 @@ $moduleTitle = !empty($title) ? (string) $title : 'Painel administrativo';
 $menu = array(
     array('group' => 'Início', 'items' => array(
         array('label' => 'Dashboard', 'href' => '/admin/dashboard', 'icon' => '◼'),
+        array('label' => 'Manual', 'href' => '/admin/manual', 'icon' => '?'),
     )),
 
     // O que se vende e se ensina, do catálogo à sala de aula.
@@ -222,6 +223,7 @@ if (!empty($title)) {
                 </div>
             </div>
             <div class="admin-topbar__actions">
+                <a class="button-link button-link--ghost" href="/admin/manual/<?php echo Helpers::e(\App\Support\ManualAdmin::capituloDaRota($adminPath)); ?>" title="Abrir o manual desta tela" style="gap:6px"><span aria-hidden="true">?</span><span>Manual</span></a>
                 <span class="muted"><?php echo Helpers::e($userName); ?></span>
                 <a class="button-link button-link--ghost" href="/">Portal</a>
                 <a class="button-link button-link--ghost" href="/logout">Sair</a>

@@ -41,6 +41,7 @@ use App\Controllers\Admin\PedidosController;
 use App\Controllers\Admin\InscricoesController;
 use App\Controllers\Admin\AcademicoController as AdminAcademicoController;
 use App\Controllers\Admin\CursosController as AdminCursosController;
+use App\Controllers\Admin\ManualController as AdminManualController;
 use App\Controllers\Admin\AvisoController as AdminAvisoController;
 use App\Controllers\Admin\PaginasController as AdminPaginasController;
 use App\Controllers\Admin\ConfiguracoesPagamentoController;
@@ -256,6 +257,8 @@ $app->post('/esqueci-minha-senha/redefinir', array(AuthController::class, 'reset
 $app->get('/admin/rbac', array(RbacController::class, 'index'), array('auth', 'permission:rbac.dashboard.ver'));
 $app->get('/admin', array(AdminDashboardController::class, 'index'), array('auth'));
 $app->get('/admin/dashboard', array(AdminDashboardController::class, 'index'), array('auth'));
+$app->get('/admin/manual', array(AdminManualController::class, 'index'), array('auth'));
+$app->get('/admin/manual/{capitulo}', array(AdminManualController::class, 'show'), array('auth'));
 $app->post('/admin/dashboard/superadmins-turmas/sincronizar', array(AdminDashboardController::class, 'sincronizarSuperadminsTurmas'), array('auth', 'permission:rbac.dashboard.ver'));
 $app->get('/admin/catalogo', array(AdminCatalogoController::class, 'index'), array('auth', 'permission:conteudo.ver'));
 $app->get('/admin/categorias', array(AdminCategoriasController::class, 'index'), array('auth', 'permission:conteudo.ver'));

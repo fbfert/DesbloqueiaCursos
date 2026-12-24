@@ -423,6 +423,12 @@ class DashboardService
         );
     }
 
+    /** Mesma regra do painel: quem pode entrar no admin (usada pelo manual). */
+    public function podeAcessarAdmin($usuarioId)
+    {
+        return $this->canAccessAdminDashboard($usuarioId);
+    }
+
     private function canAccessAdminDashboard($usuarioId)
     {
         if (!$usuarioId) {
