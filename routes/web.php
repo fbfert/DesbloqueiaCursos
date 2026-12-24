@@ -460,6 +460,18 @@ $app->post('/admin/financeiro/favorecidos/criar', array(AdminFinanceiroGerencial
 $app->get('/admin/financeiro/favorecidos/editar', array(AdminFinanceiroGerencialController::class, 'favorecidoEditar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->post('/admin/financeiro/favorecidos/editar', array(AdminFinanceiroGerencialController::class, 'favorecidoSalvar'), array('auth', 'permission:financeiro.gerenciar'));
 $app->post('/admin/financeiro/favorecidos/excluir', array(AdminFinanceiroGerencialController::class, 'favorecidoExcluir'), array('auth', 'permission:financeiro.gerenciar'));
+// Financeiro gerencial, fase 3 (openspec/changes/financeiro-contas-pagar-receber).
+$app->get('/admin/financeiro/agenda', array(AdminFinanceiroGerencialController::class, 'agenda'), array('auth', 'permission:financeiro.ver'));
+$app->get('/admin/financeiro/agenda/baixar', array(AdminFinanceiroGerencialController::class, 'agendaBaixar'), array('auth', 'permission:financeiro.ver'));
+$app->post('/admin/financeiro/agenda/baixar', array(AdminFinanceiroGerencialController::class, 'agendaBaixarSalvar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/agenda/desfazer-baixa', array(AdminFinanceiroGerencialController::class, 'agendaDesfazerBaixa'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/agenda/cancelar', array(AdminFinanceiroGerencialController::class, 'agendaCancelar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->get('/admin/financeiro/recorrencias', array(AdminFinanceiroGerencialController::class, 'recorrencias'), array('auth', 'permission:financeiro.ver'));
+$app->get('/admin/financeiro/recorrencias/criar', array(AdminFinanceiroGerencialController::class, 'recorrenciaCriar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/recorrencias/criar', array(AdminFinanceiroGerencialController::class, 'recorrenciaSalvar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->get('/admin/financeiro/recorrencias/editar', array(AdminFinanceiroGerencialController::class, 'recorrenciaEditar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/recorrencias/editar', array(AdminFinanceiroGerencialController::class, 'recorrenciaSalvar'), array('auth', 'permission:financeiro.gerenciar'));
+$app->post('/admin/financeiro/recorrencias/excluir', array(AdminFinanceiroGerencialController::class, 'recorrenciaExcluir'), array('auth', 'permission:financeiro.gerenciar'));
 $app->get('/admin/configuracoes-globais', array(ConfiguracoesGlobaisController::class, 'index'), array('auth', 'permission:configuracoes_globais.ver'));
 $app->post('/admin/configuracoes-globais', array(ConfiguracoesGlobaisController::class, 'salvarInstitucional'), array('auth', 'permission:configuracoes_globais.gerenciar'));
 

@@ -9,6 +9,7 @@ use App\Core\Response;
 use App\Core\Session;
 use App\Core\StreamedResponse;
 use App\Core\View;
+use App\Services\ContasPagarReceberService;
 use App\Services\FinanceiroGerencialService;
 use App\Services\FinFavorecidoService;
 use App\Services\LancamentoAutomaticoService;
@@ -43,7 +44,10 @@ class FinanceiroGerencialController extends Controller
     {
         $tipo = (string) $request->query('tipo', 'despesa');
 
-        return $this->formLancamento(null, array('tipo' => isset(FinanceiroGerencialService::TIPOS_LANCAMENTO[$tipo]) ? $tipo : 'despesa'));
+        return $this->formLancamento(null, array(
+            'tipo' => isset(FinanceiroGerencialService::TIPOS_LANCAMENTO[$tipo]) ? $tipo : 'despesa',
+            'situacao' => (string) $request->query('situacao', '') === 'previsto' ? 'previsto' : 'realizado',
+        ));
     }
 
     public function lancamentoEditar(Request $request)
@@ -74,7 +78,12 @@ class FinanceiroGerencialController extends Controller
         $arquivo = isset($_FILES['anexo']) && !empty($_FILES['anexo']['tmp_name']) ? $_FILES['anexo'] : null;
         $result = $this->service->salvarLancamento($request->all(), $arquivo, Session::get('usuario_id'), $request->ip(), $request->userAgent());
 
-        return $this->depoisDeSalvar($request, $result, '/admin/financeiro/lancamentos', '/admin/financeiro/lancamentos/criar', '/admin/financeiro/lancamentos/editar?id={id}', 'Lançamento salvo.');
+        $salvo = !empty($result['id']) ? $this->service->buscarLancamento((int) $result['id']) : null;
+        $previsto = $salvo ? $salvo['status'] !== 'realizado' : (string) $request->input('situacao', '') === 'previsto';
+        $lista = $previsto ? '/admin/financeiro/agenda?tipo=' . ($salvo && $salvo['tipo'] === 'receita' ? 'receita' : 'despesa') : '/admin/financeiro/lancamentos';
+        $mensagem = !empty($result['ids']) ? count($result['ids']) . ' parcelas criadas.' : ($previsto ? 'Conta salva.' : 'Lançamento salvo.');
+
+        return $this->depoisDeSalvar($request, $result, $lista, '/admin/financeiro/lancamentos/criar' . ($previsto ? '?situacao=previsto' : ''), '/admin/financeiro/lancamentos/editar?id={id}', $mensagem);
     }
 
     public function lancamentoExcluir(Request $request)
@@ -325,6 +334,130 @@ class FinanceiroGerencialController extends Controller
         $this->flashResultado($result, 'Favorecido excluído. Ele está na lixeira.');
 
         return $this->redirect('/admin/financeiro/favorecidos');
+    }
+
+    // ------------------------------------------------------------------
+    // Contas a pagar e a receber (openspec/changes/financeiro-contas-pagar-receber)
+    // ------------------------------------------------------------------
+
+    public function agenda(Request $request)
+    {
+        return $this->view('admin/financeiro/agenda/index', array_merge(
+            $this->flash('Contas a pagar e a receber'),
+            (new ContasPagarReceberService())->painelAgenda($request->queryAll())
+        ));
+    }
+
+    public function agendaBaixar(Request $request)
+    {
+        $dados = (new ContasPagarReceberService())->dadosBaixa((int) $request->query('id', 0));
+        if (!$dados) {
+            Session::flash('errors', array('Conta a pagar ou a receber não encontrada.'));
+            return $this->redirect('/admin/financeiro/agenda');
+        }
+
+        return $this->view('admin/financeiro/agenda/baixar', array_merge(
+            $this->flash($dados['obrigacao']['tipo'] === 'despesa' ? 'Baixar conta a pagar' : 'Baixar conta a receber'),
+            $dados
+        ));
+    }
+
+    public function agendaBaixarSalvar(Request $request)
+    {
+        $id = (int) $request->input('id', 0);
+        $arquivo = isset($_FILES['anexo']) && !empty($_FILES['anexo']['tmp_name']) ? $_FILES['anexo'] : null;
+        $result = (new ContasPagarReceberService())->baixar($id, $request->all(), $arquivo, Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        if (empty($result['ok'])) {
+            $this->flashResultado($result, '');
+            Session::flash('old_input', $request->all());
+
+            return $this->redirect('/admin/financeiro/agenda/baixar?id=' . $id);
+        }
+        Session::flash('success', $result['restante'] > 0
+            ? 'Baixa parcial registrada. Ainda faltam R$ ' . number_format($result['restante'], 2, ',', '.') . '.'
+            : 'Conta quitada.');
+
+        return $this->redirect('/admin/financeiro/agenda/baixar?id=' . $id);
+    }
+
+    public function agendaDesfazerBaixa(Request $request)
+    {
+        $result = (new ContasPagarReceberService())->desfazerBaixa((int) $request->input('baixa_id', 0), (string) $request->input('justificativa', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Baixa desfeita. O valor voltou a ficar em aberto e os lançamentos da baixa estão na lixeira.');
+        $id = !empty($result['id']) ? (int) $result['id'] : (int) $request->input('id', 0);
+
+        return $this->redirect($id > 0 ? '/admin/financeiro/agenda/baixar?id=' . $id : '/admin/financeiro/agenda');
+    }
+
+    public function agendaCancelar(Request $request)
+    {
+        $result = (new ContasPagarReceberService())->cancelar((int) $request->input('id', 0), (string) $request->input('justificativa', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Conta cancelada.');
+        $voltar = (string) $request->input('voltar', '');
+
+        return $this->redirect(strpos($voltar, '/admin/financeiro/agenda') === 0 ? $voltar : '/admin/financeiro/agenda');
+    }
+
+    public function recorrencias(Request $request)
+    {
+        return $this->view('admin/financeiro/recorrencias/index', array_merge($this->flash('Despesas e receitas recorrentes'), array(
+            'recorrencias' => (new ContasPagarReceberService())->listarRecorrencias(),
+        )));
+    }
+
+    public function recorrenciaCriar(Request $request)
+    {
+        return $this->formRecorrencia(null);
+    }
+
+    public function recorrenciaEditar(Request $request)
+    {
+        $rec = (new ContasPagarReceberService())->buscarRecorrencia((int) $request->query('id', 0));
+        if (!$rec) {
+            Session::flash('errors', array('Recorrência não encontrada.'));
+            return $this->redirect('/admin/financeiro/recorrencias');
+        }
+
+        return $this->formRecorrencia($rec);
+    }
+
+    private function formRecorrencia(?array $rec)
+    {
+        return $this->view('admin/financeiro/recorrencias/form', array_merge($this->flash($rec ? 'Editar recorrência' : 'Nova recorrência'), array(
+            'recorrencia' => $rec,
+            'opcoes' => $this->service->opcoesFormulario(true),
+        )));
+    }
+
+    public function recorrenciaSalvar(Request $request)
+    {
+        $result = (new ContasPagarReceberService())->salvarRecorrencia($request->all(), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $mensagem = 'Recorrência salva.';
+        if (!empty($result['ok'])) {
+            $partes = array();
+            if (!empty($result['geradas'])) {
+                $partes[] = $result['geradas'] . ($result['geradas'] === 1 ? ' conta nova gerada' : ' contas novas geradas');
+            }
+            if (!empty($result['atualizadas'])) {
+                $partes[] = $result['atualizadas'] . ($result['atualizadas'] === 1 ? ' conta futura atualizada' : ' contas futuras atualizadas');
+            }
+            if (!empty($result['canceladas'])) {
+                $partes[] = $result['canceladas'] . ($result['canceladas'] === 1 ? ' conta futura cancelada' : ' contas futuras canceladas');
+            }
+            if ($partes) {
+                $mensagem .= ' ' . ucfirst(implode(', ', $partes)) . '.';
+            }
+        }
+
+        return $this->depoisDeSalvar($request, $result, '/admin/financeiro/recorrencias', '/admin/financeiro/recorrencias/criar', '/admin/financeiro/recorrencias/editar?id={id}', $mensagem);
+    }
+
+    public function recorrenciaExcluir(Request $request)
+    {
+        $result = (new ContasPagarReceberService())->excluirRecorrencia((int) $request->input('id', 0), (string) $request->input('justificativa', ''), Session::get('usuario_id'), $request->ip(), $request->userAgent());
+        $this->flashResultado($result, 'Recorrência excluída. As contas em aberto dela foram canceladas.');
+
+        return $this->redirect('/admin/financeiro/recorrencias');
     }
 
     // ------------------------------------------------------------------

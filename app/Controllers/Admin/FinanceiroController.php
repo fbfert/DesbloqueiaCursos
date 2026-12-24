@@ -52,10 +52,11 @@ class FinanceiroController extends Controller
         }
 
         // Financeiro gerencial: saldos das contas e pedidos confirmados ainda sem lançamento.
-        $gerencial = array('contas' => array(), 'pendentes' => null);
+        $gerencial = array('contas' => array(), 'pendentes' => null, 'alertas' => null);
         try {
             $gerencial['contas'] = (new FinanceiroGerencialService())->listarContas(true);
             $gerencial['pendentes'] = (new LancamentoAutomaticoService())->contarPedidosPendentes();
+            $gerencial['alertas'] = (new \App\Services\ContasPagarReceberService())->alertas();
         } catch (\Throwable $throwable) {
             Logger::error('admin.financeiro.gerencial_falha', array('message' => $throwable->getMessage()));
         }

@@ -38,6 +38,32 @@ register_shutdown_function(function () use ($pdo) {
 $_SESSION = array();
 
 $fin = new FinanceiroGerencialService();
+
+/** CNPJ/CPF válidos e novos a cada execução: o teste não depende do que já existe no banco. */
+function fav_doc($tamanho)
+{
+    do {
+        $base = '';
+        for ($i = 0; $i < $tamanho - 2; $i++) {
+            $base .= (string) mt_rand(0, 9);
+        }
+        foreach (array(0, 1) as $k) {
+            $n = strlen($base);
+            $soma = 0;
+            for ($i = 0; $i < $n; $i++) {
+                $peso = $tamanho === 14 ? (($n - $i - 1) % 8) + 2 : $n + 1 - $i;
+                $soma += (int) $base[$i] * $peso;
+            }
+            $resto = $soma % 11;
+            $base .= (string) ($resto < 2 ? 0 : 11 - $resto);
+        }
+    } while ((new App\Models\FinFavorecido())->findByDocumento($base));
+
+    return $base;
+}
+$cnpj = fav_doc(14);
+$cpf = fav_doc(11);
+$cnpjFmt = FinFavorecidoService::formatarDocumento($cnpj);
 $svc = new FinFavorecidoService();
 
 $conta = $fin->salvarConta(array('nome' => 'Conta Fav', 'tipo' => 'banco', 'saldo_inicial' => '0'));
@@ -64,22 +90,22 @@ it('recusa PJ com CNPJ inválido e PF com CPF inválido', function () use ($svc)
 describe('Cadastro');
 
 $fornecedor = $svc->salvar(array(
-    'tipo_pessoa' => 'pj', 'nome' => 'Hospedagem Teste Ltda', 'documento' => '11.222.333/0001-81',
-    'chave_pix_tipo' => 'cnpj', 'chave_pix' => '11222333000181', 'categoria_padrao_id' => $hospedagem, 'ativo' => 1,
+    'tipo_pessoa' => 'pj', 'nome' => 'Hospedagem Teste Ltda', 'documento' => $cnpjFmt,
+    'chave_pix_tipo' => 'cnpj', 'chave_pix' => $cnpj, 'categoria_padrao_id' => $hospedagem, 'ativo' => 1,
 ), 1);
 
-it('cria favorecido com documento só em dígitos e audita', function () use ($svc, $fornecedor, $pdo) {
+it('cria favorecido com documento só em dígitos e audita', function () use ($svc, $fornecedor, $pdo, $cnpj, $cnpjFmt) {
     expect($fornecedor['ok'])->toBeTrue();
     $f = $svc->buscar($fornecedor['id']);
-    expect($f['documento'])->toBe('11222333000181');
-    expect(FinFavorecidoService::formatarDocumento($f['documento']))->toBe('11.222.333/0001-81');
+    expect($f['documento'])->toBe($cnpj);
+    expect(FinFavorecidoService::formatarDocumento($f['documento']))->toBe($cnpjFmt);
     $st = $pdo->prepare("SELECT COUNT(*) FROM auditoria_logs WHERE acao = 'financeiro.favorecido.criado' AND entidade_id = :id");
     $st->execute(array('id' => $fornecedor['id']));
     expect((int) $st->fetchColumn())->toBe(1);
 });
 
-it('recusa documento repetido informando quem já usa', function () use ($svc) {
-    $r = $svc->salvar(array('tipo_pessoa' => 'pj', 'nome' => 'Outro', 'documento' => '11222333000181', 'ativo' => 1));
+it('recusa documento repetido informando quem já usa', function () use ($svc, $cnpj) {
+    $r = $svc->salvar(array('tipo_pessoa' => 'pj', 'nome' => 'Outro', 'documento' => $cnpj, 'ativo' => 1));
     expect($r['ok'])->toBeFalse();
     expect(implode(' ', $r['errors']))->toContain('Hospedagem Teste Ltda');
 });
@@ -108,8 +134,8 @@ it('soma só os últimos 12 meses na lista (Scenario: Total por favorecido)', fu
     expect($lista[0]['total_recebido_12m'])->toBe(0.0);
 });
 
-it('busca pelo CNPJ formatado', function () use ($svc) {
-    expect(count($svc->listar('11.222.333')))->toBe(1);
+it('busca pelo CNPJ formatado', function () use ($svc, $cnpjFmt) {
+    expect(count($svc->listar(substr($cnpjFmt, 0, 10))))->toBe(1);
 });
 
 it('filtra lançamentos pelo favorecido', function () use ($fin, $fornecedor) {
@@ -137,23 +163,23 @@ it('favorecido desativado fica no lançamento antigo e é recusado no novo (Scen
     expect($editado['ok'])->toBeTrue();
 });
 
-it('CSV do contador traz favorecido e CNPJ formatado', function () use ($fin) {
+it('CSV do contador traz favorecido e CNPJ formatado', function () use ($fin, $cnpjFmt) {
     $r = $fin->exportarContador('caixa', date('Y-m'));
     $csv = implode('', iterator_to_array($r['linhas'], false));
     expect($csv)->toContain('Centro de custo;Favorecido;CPF/CNPJ;Curso/evento');
-    expect($csv)->toContain('Hospedagem Teste Ltda;11.222.333/0001-81');
+    expect($csv)->toContain('Hospedagem Teste Ltda;' . $cnpjFmt);
 });
 
 describe('Exclusão');
 
-it('exclui sem lançamento, com justificativa, e libera o documento', function () use ($svc, $pdo) {
-    $f = $svc->salvar(array('tipo_pessoa' => 'pf', 'nome' => 'Prestador', 'documento' => '529.982.247-25', 'ativo' => 1));
+it('exclui sem lançamento, com justificativa, e libera o documento', function () use ($svc, $pdo, $cpf) {
+    $f = $svc->salvar(array('tipo_pessoa' => 'pf', 'nome' => 'Prestador', 'documento' => FinFavorecidoService::formatarDocumento($cpf), 'ativo' => 1));
     expect($svc->excluir($f['id'], '')['ok'])->toBeFalse();
     expect($svc->excluir($f['id'], 'cadastro duplicado')['ok'])->toBeTrue();
     $st = $pdo->prepare("SELECT COUNT(*) FROM lixeira WHERE entidade_tipo = 'fin_favorecido' AND entidade_id = :id");
     $st->execute(array('id' => $f['id']));
     expect((int) $st->fetchColumn())->toBe(1);
-    expect($svc->salvar(array('tipo_pessoa' => 'pf', 'nome' => 'Prestador', 'documento' => '52998224725', 'ativo' => 1))['ok'])->toBeTrue();
+    expect($svc->salvar(array('tipo_pessoa' => 'pf', 'nome' => 'Prestador', 'documento' => $cpf, 'ativo' => 1))['ok'])->toBeTrue();
 });
 
 exit(testes_resumo());

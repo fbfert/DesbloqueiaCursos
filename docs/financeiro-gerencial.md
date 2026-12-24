@@ -115,6 +115,44 @@ exportação para o contador traz as colunas Favorecido e CPF/CNPJ.
 Favorecido com lançamentos não é excluído: desative-o na edição. Ele some dos lançamentos novos e
 continua nos antigos.
 
+## 3.2. Contas a pagar e a receber (fase 3, migration 087)
+
+Fica em Financeiro > **Contas a pagar e a receber**, com as abas "A pagar" e "A receber".
+
+- **Nova conta a pagar:** é um lançamento com a situação **Previsto**. A data dele é o
+  **vencimento**. Uma conta prevista **não** entra no saldo, no resultado nem na exportação até ser
+  baixada.
+- **Parcelas:** informe quantas são, até 60. O sistema:
+  - cria uma parcela por mês a partir do vencimento informado (um dia 31 vira o último dia do mês
+    quando ele não existe);
+  - põe o resto dos centavos na última parcela;
+  - dá a todas a competência informada, que pode ser trocada parcela a parcela.
+- **Pagar ou receber (baixa):** informe:
+  - a data, a conta e o valor quitado;
+  - juros e multa;
+  - desconto;
+  - o comprovante, se quiser.
+
+  Se o valor quitado for menor que o valor em aberto, a baixa é parcial e o restante continua em
+  aberto.
+
+  A baixa vira um lançamento realizado. Os juros e a multa entram num lançamento separado, em
+  "Tarifas bancárias e juros" (ou "Rendimentos financeiros", numa conta a receber), para não
+  inflar a categoria da despesa.
+- **Desfazer baixa:** na tela de baixa, com justificativa. Os lançamentos da baixa vão para a
+  lixeira e o valor volta a ficar em aberto.
+- **Cancelar:** cancela o que ainda está em aberto, por exemplo um serviço que não foi prestado.
+  As baixas já feitas continuam.
+- **Recorrentes** (Financeiro > Recorrentes): aluguel, ferramentas, salários.
+  - Cadastre uma vez com o valor, o dia de vencimento e o mês de início.
+  - O sistema gera as contas até dois meses à frente, sem duplicar.
+  - Editar atualiza as contas futuras que ainda não foram pagas.
+  - Desativar cancela as futuras em aberto. As vencidas continuam na lista.
+  - Atenção: um mês de início no passado gera também as contas desses meses, já vencidas.
+
+O painel `/admin/financeiro` mostra as contas a pagar vencidas, as que vencem em 7 dias e as
+contas a receber vencidas, com links para a lista.
+
 ## 4. Plano de contas e código contábil
 
 Financeiro > Plano de contas. As categorias têm até dois níveis, por exemplo "Tecnologia" com a

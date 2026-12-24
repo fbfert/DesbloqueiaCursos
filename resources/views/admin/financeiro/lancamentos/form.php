@@ -19,6 +19,12 @@ $valorAtual = $value('valor', '');
 if ($valorAtual !== '' && is_numeric($valorAtual)) {
     $valorAtual = number_format((float) $valorAtual, 2, ',', '.');
 }
+// Fase 3: previsto (conta a pagar/receber). Na criação escolhe; na edição vale o status gravado.
+$situacao = is_array($lancamento)
+    ? ($lancamento['status'] === 'realizado' ? 'realizado' : 'previsto')
+    : (string) $value('situacao', 'realizado');
+$comBaixa = is_array($lancamento) && $lancamento['status'] === 'previsto' && $lancamento['valor_original'] !== null
+    && (float) $lancamento['valor'] < (float) $lancamento['valor_original'];
 $contaPorId = array();
 foreach ($opcoes['contas'] as $c) {
     $contaPorId[(int) $c['id']] = $c['nome'];
@@ -64,12 +70,36 @@ foreach ($opcoes['contas'] as $c) {
                     <?php endforeach; ?>
                 </select>
             </label>
+            <?php if (!is_array($lancamento)): ?>
+                <label data-sem-transferencia>
+                    Situação
+                    <select name="situacao" id="lanc-situacao">
+                        <option value="realizado" <?php echo $sel($situacao, 'realizado'); ?>>Realizado (já pago ou recebido)</option>
+                        <option value="previsto" <?php echo $sel($situacao, 'previsto'); ?>>Previsto (a pagar ou a receber)</option>
+                    </select>
+                </label>
+                <label data-so-previsto>
+                    Parcelas
+                    <input type="number" name="parcelas" min="1" max="<?php echo FG::MAX_PARCELAS; ?>" value="<?php echo (int) $value('parcelas', 1); ?>">
+                    <small>Mais de uma divide o valor em parcelas mensais a partir do vencimento.</small>
+                </label>
+            <?php elseif ($situacao === 'previsto'): ?>
+                <p class="full">
+                    <strong>Conta <?php echo $lancamento['tipo'] === 'despesa' ? 'a pagar' : 'a receber'; ?></strong>
+                    (<?php echo Helpers::e(FG::STATUS[$lancamento['status']]); ?>).
+                    <?php if ($comBaixa): ?>
+                        Já tem baixa: valor em aberto, conta e tipo não mudam aqui. <a href="/admin/financeiro/agenda/baixar?id=<?php echo $id; ?>">Ver baixas</a>.
+                    <?php else: ?>
+                        Para registrar o pagamento, use <a href="/admin/financeiro/agenda/baixar?id=<?php echo $id; ?>">Baixar</a>.
+                    <?php endif; ?>
+                </p>
+            <?php endif; ?>
             <label>
-                Valor (R$)
-                <input type="text" name="valor" inputmode="decimal" placeholder="0,00" value="<?php echo Helpers::e($valorAtual); ?>" required>
+                <span data-rotulo-valor><?php echo $situacao === 'previsto' && is_array($lancamento) ? 'Valor em aberto (R$)' : 'Valor (R$)'; ?></span>
+                <input type="text" name="valor" inputmode="decimal" placeholder="0,00" value="<?php echo Helpers::e($valorAtual); ?>" required <?php echo $comBaixa ? 'readonly' : ''; ?>>
             </label>
             <label>
-                Data de caixa
+                <span id="lanc-data-rotulo"><?php echo $situacao === 'previsto' ? 'Vencimento' : 'Data de caixa'; ?></span>
                 <input type="date" name="data_caixa" value="<?php echo Helpers::e($value('data_caixa', date('Y-m-d'))); ?>" required>
             </label>
             <label>
@@ -209,6 +239,20 @@ foreach ($opcoes['contas'] as $c) {
 
     tipo.addEventListener('change', atualizar);
     atualizar();
+
+    // Previsto: mostra parcelas e troca o rótulo da data para "Vencimento".
+    var situacao = document.getElementById('lanc-situacao');
+    var rotuloData = document.getElementById('lanc-data-rotulo');
+    function atualizarSituacao() {
+        var previsto = situacao && situacao.value === 'previsto' && tipo.value !== 'transferencia';
+        document.querySelectorAll('[data-so-previsto]').forEach(function (el) { el.hidden = !previsto; });
+        if (situacao && rotuloData) { rotuloData.textContent = previsto ? 'Vencimento' : 'Data de caixa'; }
+    }
+    if (situacao) {
+        situacao.addEventListener('change', atualizarSituacao);
+        tipo.addEventListener('change', atualizarSituacao);
+        atualizarSituacao();
+    }
 
     // Sugere a categoria padrão do favorecido quando a categoria ainda está vazia.
     var favorecido = document.getElementById('lanc-favorecido');

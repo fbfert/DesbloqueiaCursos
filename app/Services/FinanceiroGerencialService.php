@@ -47,7 +47,17 @@ class FinanceiroGerencialService
         'taxa_venda' => 'Taxa da venda',
         'estorno_venda' => 'Estorno da venda',
         'repasse' => 'Repasse',
+        'baixa' => 'Baixa de conta',
     );
+
+    const STATUS = array(
+        'previsto' => 'Em aberto',
+        'quitado' => 'Quitada',
+        'realizado' => 'Realizado',
+        'cancelado' => 'Cancelada',
+    );
+
+    const MAX_PARCELAS = 60;
 
     private $contaModel;
     private $categoriaModel;
@@ -489,6 +499,20 @@ class FinanceiroGerencialService
             return $this->reclassificar($atual, $data, $actorUserId, $ip, $ua);
         }
 
+        // Fase 3: conta a pagar/receber. A situação só é escolhida na criação.
+        $previsto = $atual
+            ? $atual['status'] !== 'realizado'
+            : (isset($data['situacao']) && $data['situacao'] === 'previsto');
+        if ($atual && in_array($atual['status'], array('quitado', 'cancelado'), true)) {
+            return array('ok' => false, 'errors' => array(
+                $atual['status'] === 'quitado'
+                    ? 'Esta conta já foi quitada e não pode ser editada. Para corrigi-la, desfaça a baixa em Contas a pagar e a receber.'
+                    : 'Esta conta foi cancelada e não pode ser editada.',
+            ), 'id' => $id);
+        }
+        $comBaixa = $atual && $previsto && $this->lancamentoModel->temBaixa($atual);
+        $parcelas = !$atual && $previsto ? (int) (isset($data['parcelas']) && $data['parcelas'] !== '' ? $data['parcelas'] : 1) : 1;
+
         $tipo = isset($data['tipo']) ? (string) $data['tipo'] : '';
         $dataCaixa = trim((string) (isset($data['data_caixa']) ? $data['data_caixa'] : ''));
         $competencia = trim((string) (isset($data['competencia']) ? $data['competencia'] : ''));
@@ -513,8 +537,34 @@ class FinanceiroGerencialService
         );
 
         $erros = $this->validarLancamento($payload, $atual);
+        if ($previsto) {
+            $erros = str_replace('Informe a data de caixa (quando o dinheiro entrou ou saiu).', 'Informe a data de vencimento.', $erros);
+            if ($tipo === 'transferencia') {
+                $erros[] = 'Transferência entre contas não pode ficar prevista: lance-a quando o dinheiro for movimentado.';
+            }
+            if ($parcelas < 1 || $parcelas > self::MAX_PARCELAS) {
+                $erros[] = 'O número de parcelas precisa ficar entre 1 e ' . self::MAX_PARCELAS . '.';
+            }
+            if ($comBaixa) {
+                foreach (array('tipo' => 'o tipo', 'conta_id' => 'a conta') as $campo => $rotulo) {
+                    if ((string) $payload[$campo] !== (string) $atual[$campo]) {
+                        $erros[] = 'Esta conta já tem baixa: não dá para mudar ' . $rotulo . '. Desfaça as baixas antes.';
+                    }
+                }
+                if ($payload['valor'] !== null && round($payload['valor'], 2) !== round((float) $atual['valor'], 2)) {
+                    $erros[] = 'Esta conta já tem baixa: o valor em aberto não pode ser alterado aqui. Desfaça as baixas antes ou cancele o restante.';
+                }
+            }
+        }
         if ($erros) {
-            return array('ok' => false, 'errors' => $erros, 'id' => $id);
+            return array('ok' => false, 'errors' => array_values(array_unique($erros)), 'id' => $id);
+        }
+
+        if ($previsto && !$comBaixa) {
+            $payload['valor_original'] = $payload['valor'];
+        }
+        if (!$atual && $previsto) {
+            $payload['status'] = 'previsto';
         }
 
         if ($tipo === 'transferencia') {
@@ -540,6 +590,12 @@ class FinanceiroGerencialService
         if ($atual) {
             $this->lancamentoModel->update($id, $payload);
             $this->auditService->record('financeiro.lancamento.atualizado', 'fin_lancamento', $id, array('antes' => $atual, 'depois' => $payload), $actorUserId, $ip, $ua);
+        } elseif ($parcelas > 1) {
+            $ids = $this->criarParcelas($payload, $parcelas, $actorUserId, $ip, $ua);
+            $id = $ids[0];
+            Logger::info('financeiro.lancamento.parcelado', array('primeiro_id' => $id, 'parcelas' => $parcelas, 'usuario_id' => $actorUserId));
+
+            return array('ok' => true, 'id' => $id, 'ids' => $ids);
         } else {
             $payload['origem'] = 'manual';
             $payload['criado_por_usuario_id'] = $actorUserId ? (int) $actorUserId : null;
@@ -550,6 +606,66 @@ class FinanceiroGerencialService
         Logger::info('financeiro.lancamento.salvo', array('id' => $id, 'tipo' => $tipo, 'usuario_id' => $actorUserId));
 
         return array('ok' => true, 'id' => $id);
+    }
+
+    /**
+     * Divide um previsto em N parcelas mensais (D4 de financeiro-contas-pagar-receber): mesmo
+     * grupo, vencimento mês a mês (limitado ao fim do mês), resto dos centavos na última e anexo só
+     * na primeira. Tudo numa transação.
+     */
+    private function criarParcelas(array $payload, $n, $actorUserId, $ip, $ua)
+    {
+        $total = (float) $payload['valor'];
+        $centavos = (int) round($total * 100);
+        $parte = intdiv($centavos, $n) / 100;
+        $grupo = 'p' . str_replace('.', '', uniqid('', true));
+        $descricao = (string) $payload['descricao'];
+        $pdo = Database::connection();
+        $propria = !$pdo->inTransaction();
+        if ($propria) {
+            $pdo->beginTransaction();
+        }
+
+        try {
+            $ids = array();
+            for ($i = 1; $i <= $n; $i++) {
+                $p = $payload;
+                $p['valor'] = $i < $n ? $parte : ($centavos - intdiv($centavos, $n) * ($n - 1)) / 100;
+                $p['valor_original'] = $p['valor'];
+                $p['data_caixa'] = self::somarMeses($payload['data_caixa'], $i - 1);
+                $p['descricao'] = trim($descricao . ' (parcela ' . $i . '/' . $n . ')');
+                $p['parcela_grupo'] = $grupo;
+                $p['parcela_numero'] = $i;
+                $p['parcela_total'] = $n;
+                $p['origem'] = 'manual';
+                $p['criado_por_usuario_id'] = $actorUserId ? (int) $actorUserId : null;
+                if ($i > 1) {
+                    unset($p['anexo_caminho'], $p['anexo_nome_original']);
+                }
+                $ids[] = $this->lancamentoModel->create($p);
+            }
+            $this->auditService->record('financeiro.lancamento.parcelado', 'fin_lancamento', $ids[0], array('parcelas' => $n, 'grupo' => $grupo, 'ids' => $ids, 'total' => $total), $actorUserId, $ip, $ua);
+            if ($propria) {
+                $pdo->commit();
+            }
+        } catch (\Throwable $e) {
+            if ($propria && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+
+        return $ids;
+    }
+
+    /** Soma meses a uma data AAAA-MM-DD mantendo o dia, limitado ao último dia do mês. */
+    public static function somarMeses($data, $meses)
+    {
+        $dia = (int) substr($data, 8, 2);
+        $primeiro = strtotime(substr($data, 0, 7) . '-01 +' . (int) $meses . ' months');
+        $ultimo = (int) date('t', $primeiro);
+
+        return date('Y-m-', $primeiro) . str_pad((string) min($dia, $ultimo), 2, '0', STR_PAD_LEFT);
     }
 
     private function validarLancamento(array $p, ?array $atual)
@@ -694,8 +810,14 @@ class FinanceiroGerencialService
         if (!$lancamento) {
             return array('ok' => false, 'message' => 'Lançamento não encontrado.');
         }
+        if ($lancamento['origem'] === 'baixa') {
+            return array('ok' => false, 'message' => 'Este lançamento é a baixa de uma conta a pagar ou a receber. Para removê-lo, use "Desfazer baixa" em Contas a pagar e a receber.');
+        }
         if ($lancamento['origem'] !== 'manual') {
             return array('ok' => false, 'message' => 'Lançamentos gerados pelo sistema não podem ser excluídos. Para corrigir, faça um lançamento de ajuste.');
+        }
+        if ($lancamento['status'] !== 'realizado' && $this->lancamentoModel->temBaixa($lancamento)) {
+            return array('ok' => false, 'message' => 'Esta conta já tem baixa e não pode ser excluída. Desfaça as baixas antes, ou cancele o valor que ainda está em aberto.');
         }
         if (trim((string) $justificativa) === '') {
             return array('ok' => false, 'message' => 'Informe a justificativa da exclusão.');

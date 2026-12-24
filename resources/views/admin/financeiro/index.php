@@ -132,6 +132,23 @@ $categoriasOptions = isset($financeiroOptions['categorias']) && is_array($financ
         <div class="admin-section__header">
             <h2 class="admin-section__title">Contas e lançamentos</h2>
         </div>
+        <?php if (!empty($gerencial['alertas'])): ?>
+            <?php $al = $gerencial['alertas']; $brlA = function ($v) { return 'R$ ' . number_format((float) $v, 2, ',', '.'); }; ?>
+            <div class="quick-actions quick-actions--dashboard">
+                <a class="card-link admin-shortcut" href="/admin/financeiro/agenda?tipo=despesa&amp;situacao=vencidas">
+                    <span>A pagar vencidas: <?php echo (int) $al['despesa']['vencidas']['quantidade']; ?></span>
+                    <small><?php echo $brlA($al['despesa']['vencidas']['total']); ?><?php echo (int) $al['despesa']['vencidas']['quantidade'] > 0 ? ' — pague ou renegocie' : ''; ?></small>
+                </a>
+                <a class="card-link admin-shortcut" href="/admin/financeiro/agenda?tipo=despesa&amp;situacao=semana">
+                    <span>A pagar em 7 dias: <?php echo (int) $al['despesa']['semana']['quantidade']; ?></span>
+                    <small><?php echo $brlA($al['despesa']['semana']['total']); ?></small>
+                </a>
+                <a class="card-link admin-shortcut" href="/admin/financeiro/agenda?tipo=receita&amp;situacao=vencidas">
+                    <span>A receber vencidas: <?php echo (int) $al['receita']['vencidas']['quantidade']; ?></span>
+                    <small><?php echo $brlA($al['receita']['vencidas']['total']); ?></small>
+                </a>
+            </div>
+        <?php endif; ?>
         <?php if (!empty($gerencial['pendentes']) && (int) $gerencial['pendentes']['quantidade'] > 0): ?>
             <div class="status-card">
                 <strong><?php echo (int) $gerencial['pendentes']['quantidade']; ?>

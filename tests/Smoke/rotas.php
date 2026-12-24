@@ -131,6 +131,8 @@ $rotas = array(
         array('path' => '/admin/financeiro/importar-vendas', 'nome' => 'Importar vendas antigas (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fimportar-vendas'),
         array('path' => '/admin/financeiro/exportar-contador', 'nome' => 'Exportação para o contador (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fexportar-contador'),
         array('path' => '/admin/financeiro/favorecidos', 'nome' => 'Fornecedores e favorecidos (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Ffavorecidos'),
+        array('path' => '/admin/financeiro/agenda', 'nome' => 'Contas a pagar e a receber (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Fagenda'),
+        array('path' => '/admin/financeiro/recorrencias', 'nome' => 'Recorrências financeiras (admin)', 'destino' => '/v2/login?redirect=%2Fadmin%2Ffinanceiro%2Frecorrencias'),
     ),
 
     // ---------------------------------------------------------------------
