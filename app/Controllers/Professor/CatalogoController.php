@@ -29,9 +29,21 @@ class CatalogoController extends Controller
             ),
             array_merge(
                 $this->cursoService->listProfessor(Session::get('usuario_id')),
-                $this->turmaService->listProfessor(Session::get('usuario_id'))
+                $this->turmaService->listProfessor(Session::get('usuario_id')),
+                $this->vinculos((int) Session::get('usuario_id'))
             )
         ));
+    }
+
+    /** Totais de vínculos que a tela mostra (a view sempre os usou; o controller não passava). */
+    private function vinculos($usuarioId)
+    {
+        $visao = (new \App\Services\CatalogoService())->professorOverview($usuarioId);
+
+        return array(
+            'vinculos_cursos' => isset($visao['vinculos_cursos']) ? $visao['vinculos_cursos'] : array(),
+            'vinculos_turmas' => isset($visao['vinculos_turmas']) ? $visao['vinculos_turmas'] : array(),
+        );
     }
 }
 

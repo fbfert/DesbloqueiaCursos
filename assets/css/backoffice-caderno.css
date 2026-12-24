@@ -594,3 +594,23 @@ html.bo-paleta-aberta { overflow: hidden; }
     .bo-body .bo-secao__campos { grid-template-columns: minmax(0, 1fr); }
     .bo-body .bo-secao { padding: 14px 14px 16px; }
 }
+
+/* ---- telas do professor: cabeçalhos antigos (hero e page-header) no caderno ---- */
+.bo-body .bo-conteudo > .hero,
+.bo-body .bo-conteudo > .page-header,
+.bo-body .bo-conteudo .hero:first-child {
+    position: static; margin: 0 0 18px; padding: 6px 0 14px; min-height: 0;
+    background: none; box-shadow: none; border: 0; border-bottom: 1.5px dashed var(--linha); border-radius: 0;
+    color: var(--violeta); overflow: visible;
+}
+.bo-body .bo-conteudo .hero::before, .bo-body .bo-conteudo .hero::after { display: none; }
+.bo-body .bo-conteudo > .hero h1, .bo-body .bo-conteudo > .page-header h1 {
+    margin: 0; font: 400 38px/1.1 var(--serif); color: var(--violeta); letter-spacing: 0;
+}
+.bo-body .bo-conteudo > .hero p, .bo-body .bo-conteudo > .page-header p {
+    margin: 6px 0 0; font: 400 16px var(--mao); color: var(--tinta); max-width: none;
+}
+.bo-body .bo-conteudo > .hero .eyebrow { display: none; }
+@media (max-width: 900px) {
+    .bo-body .bo-conteudo > .hero h1, .bo-body .bo-conteudo > .page-header h1 { font-size: 30px; }
+}

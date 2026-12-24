@@ -379,17 +379,17 @@ class NavegacaoBackoffice
                 self::unica('Catálogo', '/professor/catalogo', array('catalogo.professor.ver')),
             )),
             self::area('area-curso', 'Área do curso', 'turma', 'ensino', 'tinta', array(
-                self::unica('Cursos', '/professor/area-curso', $ac),
-                self::unica('Participantes', '/professor/area-curso/participantes', $ac),
-                self::unica('Material', '/professor/area-curso/material', $ac),
+                // Participantes e material são dados/download do contexto de um curso (exigem curso_id/material_id):
+                // abrem por dentro da tela de cursos, não pelo menu.
+                self::unica('Cursos', '/professor/area-curso', $ac, array('/professor/area-curso/participantes', '/professor/area-curso/material', '/professor/area-curso/atividades')),
                 self::unica('Avaliações pendentes', '/professor/area-curso/conteudo/avaliacoes/pendentes', $ac, array('/professor/area-curso/conteudo/avaliacao')),
             )),
             self::area('academico', 'Acadêmico', 'cert', 'ensino', 'verde', array(
                 self::unica('Acadêmico', '/professor/academico', array('academico.ver')),
             )),
             self::area('financeiro', 'Financeiro', 'cofre', 'dinheiro', 'verde', array(
-                self::unica('Extrato', '/professor/financeiro', $fin),
-                self::unica('RPA', '/professor/financeiro/rpa', $fin),
+                // O espelho de RPA exige id: abre pelo extrato.
+                self::unica('Extrato', '/professor/financeiro', $fin, array('/professor/financeiro/rpa')),
             )),
         );
     }

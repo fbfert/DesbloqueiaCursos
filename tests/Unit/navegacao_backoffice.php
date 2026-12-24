@@ -244,4 +244,54 @@ it('revisor com dois cursos: marca o curso aberto pela querystring', function ()
     expect($super->localizar('admin', '/admin/financeiro/lancamentos/editar?id=3', $super->menu('admin', 1))['tela'])->toBe('/admin/financeiro/lancamentos');
 });
 
+it('professor só com area_curso.professor.ver vê Painel e Área do curso', function () {
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array('area_curso.professor.ver'), false));
+    $menu = $nav->menu('professor', 1);
+    $chaves = array();
+    foreach ($menu as $a) {
+        $chaves[] = $a['chave'];
+    }
+    expect($chaves)->toBe(array('painel', 'area-curso'));
+    $local = $nav->localizar('professor', '/professor/area-curso/conteudo/avaliacao/corrigir?id=4', $menu);
+    expect($local['area'])->toBe('area-curso');
+    expect($local['tela'])->toBe('/professor/area-curso/conteudo/avaliacoes/pendentes');
+    expect($nav->localizar('professor', '/professor/area-curso?curso_id=2', $menu)['tela'])->toBe('/professor/area-curso');
+    // Participantes e material são dados/download do contexto de um curso, não telas de menu.
+    expect($nav->localizar('professor', '/professor/area-curso/participantes?curso_id=2', $menu)['tela'])->toBe('/professor/area-curso');
+    $hrefs = array();
+    foreach (nav_todas_telas($nav->areas('professor')) as $t) {
+        $hrefs[] = $t['href'];
+    }
+    expect(in_array('/professor/area-curso/participantes', $hrefs, true))->toBeFalse();
+    expect(in_array('/professor/area-curso/material', $hrefs, true))->toBeFalse();
+    expect(in_array('/professor/financeiro/rpa', $hrefs, true))->toBeFalse();
+    $fin = new NavegacaoBackoffice(new RbacFalsoNav(array('financeiro.professor.ver'), false));
+    $menuFin = $fin->menu('professor', 1);
+    expect($fin->localizar('professor', '/professor/financeiro/rpa?id=3', $menuFin)['tela'])->toBe('/professor/financeiro');
+});
+
+it('professor: permissão de cada tela confere com a rota', function () {
+    $rotas = file_get_contents(BASE_PATH . '/routes/web.php');
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), true));
+    $erros = array();
+    foreach (nav_todas_telas($nav->areas('professor')) as $tela) {
+        $path = (string) parse_url($tela['href'], PHP_URL_PATH);
+        if (!preg_match('#\$app->get\(\'' . preg_quote($path, '#') . '\',[^\n]*#', $rotas, $m)) {
+            $erros[] = 'sem rota: ' . $path;
+            continue;
+        }
+        $exigida = preg_match('/permission:([a-z0-9_.]+)/', $m[0], $p) ? array($p[1]) : array();
+        if ($exigida !== $tela['permissoes']) {
+            $erros[] = $path . ' rota=' . implode(',', $exigida) . ' tela=' . implode(',', $tela['permissoes']);
+        }
+    }
+    expect($erros)->toBe(array());
+});
+
+it('professor: shell comum renderiza com o menu do professor', function () {
+    expect(is_file(BASE_PATH . '/resources/views/professor/_shell.php'))->toBeTrue();
+    $layout = file_get_contents(BASE_PATH . '/resources/views/layout.php');
+    expect(strpos($layout, "resources/views/professor/_shell.php") !== false)->toBeTrue();
+});
+
 exit(testes_resumo());

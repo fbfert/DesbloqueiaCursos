@@ -83,9 +83,9 @@ $shouldLoadConteudoAudio = strpos($requestPath, '/aluno/cursos/conteudo/item') =
     || (strpos($requestPath, '/area-curso') === 0 && !empty($_GET['aula_id']));
 $hidePublicChrome = !empty($hide_public_chrome) || !empty($hidePublicChrome);
 $hidePreFooterMenu = !empty($hide_pre_footer_menu) || !empty($hidePreFooterMenu);
-// Backoffice no caderno (Fichário): admin e revisor; o professor entra na sequência.
-$usaBackofficeCaderno = $isAdmin || $isRevisor;
-$scopeClass = $isAdmin ? 'app-admin' : ($isRevisor ? 'app-admin app-revisor' : ($isProfessor ? 'app-professor' : ($isAluno ? 'app-aluno' : 'app-public')));
+// Backoffice no caderno (Fichário): admin, revisor e professor usam o shell comum.
+$usaBackofficeCaderno = $isAdmin || $isRevisor || $isProfessor;
+$scopeClass = $isAdmin ? 'app-admin' : ($isRevisor ? 'app-admin app-revisor' : ($isProfessor ? 'app-admin app-professor' : ($isAluno ? 'app-aluno' : 'app-public')));
 $publicMenu = array(
     array('label' => 'Início', 'href' => '/', 'active' => $requestPath === '/'),
     array('label' => 'Cursos', 'href' => '/cursos', 'active' => strpos($requestPath, '/cursos') === 0 || $requestPath === '/inscricao'),
@@ -201,7 +201,7 @@ if (!$isAdmin) {
         <link rel="stylesheet" href="/assets/css/conteudo-html-embed.css?v=20260717">
     <?php endif; ?>
     <?php endif; ?>
-    <?php if ($isAdmin || $isRevisor): ?>
+    <?php if ($isAdmin || $isRevisor || $isProfessor): ?>
         <link rel="stylesheet" href="/assets/css/admin.css">
     <?php endif; ?>
     <?php if ($usaBackofficeCaderno): ?>
@@ -249,6 +249,8 @@ if (!$isAdmin) {
         <?php require BASE_PATH . '/resources/views/admin/_shell.php'; ?>
     <?php elseif ($isRevisor): ?>
         <?php require BASE_PATH . '/resources/views/revisor/_shell.php'; ?>
+    <?php elseif ($isProfessor): ?>
+        <?php require BASE_PATH . '/resources/views/professor/_shell.php'; ?>
     <?php else: ?>
         <div class="site-shell">
             <?php if ($isV4Theme): ?>
