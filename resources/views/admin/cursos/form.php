@@ -1,4 +1,5 @@
 <?php use App\Core\Helpers; ?>
+<?php require_once BASE_PATH . '/resources/views/backoffice/_form.php'; ?>
 
 <?php
 $formData = isset($form_data) && is_array($form_data) ? $form_data : array();
@@ -73,10 +74,10 @@ if (empty($modulosExistentes)) {
 <?php require BASE_PATH . '/resources/views/auth/_success.php'; ?>
 <?php $cursoIdAlerta = isset($curso['id']) ? (int) $curso['id'] : 0; require BASE_PATH . '/resources/views/admin/cursos/_alerta_revisao.php'; ?>
 
-<section class="status-card">
-    <form method="post" action="<?php echo Helpers::e($action_url); ?>" class="admin-form" enctype="multipart/form-data">
+<form method="post" action="<?php echo Helpers::e($action_url); ?>" class="admin-form bo-form" enctype="multipart/form-data">
         <input type="hidden" name="id" value="<?php echo (int) $value('id', 0); ?>">
-        <h2 style="margin:0 0 8px;">Identificação</h2>
+        <div class="bo-form__principal">
+        <?php bo_secao_abrir(1, 'Identificação'); ?>
         <label>Nome<input type="text" name="nome" value="<?php echo Helpers::e((string) $value('nome', '')); ?>" required></label>
         <label>Slug<input type="text" name="slug" value="<?php echo Helpers::e((string) $value('slug', '')); ?>"></label>
         <label>
@@ -101,13 +102,7 @@ if (empty($modulosExistentes)) {
             </select>
             <small class="muted" style="display:block;margin-top:6px;">Segure Ctrl ou Cmd para selecionar mais de um professor.</small>
         </label>
-        <label>
-            Tipo
-            <select name="tipo">
-                <option value="curso" <?php echo ($value('tipo', '') === 'curso') ? 'selected' : ''; ?>>Curso</option>
-                <option value="evento" <?php echo ($value('tipo', '') === 'evento') ? 'selected' : ''; ?>>Evento</option>
-            </select>
-        </label>
+        <?php bo_escolha('tipo', array('curso' => 'Curso', 'evento' => 'Evento'), (string) $value('tipo', ''), 'Tipo'); ?>
         <label>
             Modalidade
             <select name="modalidade">
@@ -119,7 +114,9 @@ if (empty($modulosExistentes)) {
             </select>
         </label>
 
-        <h2 class="full" style="margin:16px 0 8px;">Imagem</h2>
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(2, 'Imagem'); ?>
         <label>
             Thumbnail (URL ou caminho)
             <input type="text" name="thumbnail" value="<?php echo Helpers::e((string) $value('thumbnail', '')); ?>">
@@ -140,7 +137,9 @@ if (empty($modulosExistentes)) {
             <input type="file" name="thumbnail_upload" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif">
         </label>
 
-        <h2 class="full" style="margin:16px 0 8px;">Valores</h2>
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(3, 'Valores'); ?>
         <label>
             Valor
             <input id="curso-valor" type="number" step="0.01" min="0" name="valor" value="<?php echo Helpers::e((string) $value('valor', '0.00')); ?>">
@@ -156,49 +155,59 @@ if (empty($modulosExistentes)) {
             <input type="number" name="carga_horaria" min="0" value="<?php echo Helpers::e((string) $value('carga_horaria', '')); ?>">
         </label>
 
-        <h2 class="full" style="margin:16px 0 8px;">Descritivo do curso</h2>
-        <label class="full">
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(4, 'Descritivo do curso'); ?>
+        <label class="full bo-campo--inteiro">
             Descrição curta
             <textarea name="descricao_curta" rows="3"><?php echo Helpers::e((string) $value('descricao_curta', '')); ?></textarea>
         </label>
-        <label class="full">
+        <label class="full bo-campo--inteiro">
             Descritivo do curso
             <textarea name="descricao_completa" rows="6"><?php echo Helpers::e((string) $value('descricao_completa', '')); ?></textarea>
         </label>
 
-        <h2 class="full" style="margin:16px 0 8px;">Objetivos</h2>
-        <label class="full">
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(5, 'Objetivos'); ?>
+        <label class="full bo-campo--inteiro">
             Objetivo geral (opcional)
             <textarea name="objetivo_geral" rows="3"><?php echo Helpers::e((string) $value('objetivo_geral', '')); ?></textarea>
         </label>
-        <label class="full">
+        <label class="full bo-campo--inteiro">
             Objetivos específicos (opcional)
             <small class="muted" style="display:block;margin-bottom:6px;">Informe um objetivo por linha. Cada linha poderá virar um item na página pública.</small>
             <textarea name="objetivos_especificos" rows="4"><?php echo Helpers::e((string) $value('objetivos_especificos', '')); ?></textarea>
         </label>
 
-        <h2 class="full" style="margin:16px 0 8px;">Público e pré-requisitos</h2>
-        <label class="full">
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(6, 'Público e pré-requisitos'); ?>
+        <label class="full bo-campo--inteiro">
             Público-alvo (opcional)
             <textarea name="publico_alvo" rows="3"><?php echo Helpers::e((string) $value('publico_alvo', '')); ?></textarea>
         </label>
-        <label class="full">
+        <label class="full bo-campo--inteiro">
             Pré-requisitos — texto base (opcional)
             <textarea name="pre_requisitos_texto" rows="3"><?php echo Helpers::e((string) $value('pre_requisitos_texto', '')); ?></textarea>
         </label>
-        <label class="full">
+        <label class="full bo-campo--inteiro">
             Pré-requisitos — itens (opcional)
             <small class="muted" style="display:block;margin-bottom:6px;">Informe um item por linha. Cada linha poderá virar um item na página pública.</small>
             <textarea name="pre_requisitos_itens" rows="4"><?php echo Helpers::e((string) $value('pre_requisitos_itens', '')); ?></textarea>
         </label>
 
-        <h2 class="full" style="margin:16px 0 8px;">Ementa</h2>
-        <label class="full">
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(7, 'Ementa'); ?>
+        <label class="full bo-campo--inteiro">
             Ementa (opcional)
             <textarea name="ementa" rows="4"><?php echo Helpers::e((string) $value('ementa', '')); ?></textarea>
         </label>
 
-        <h2 class="full" style="margin:16px 0 8px;">Conteúdo programático</h2>
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(8, 'Conteúdo programático'); ?>
         <label>
             Formato do conteúdo programático
             <select name="conteudo_programatico_tipo" id="conteudo-programatico-tipo">
@@ -208,24 +217,24 @@ if (empty($modulosExistentes)) {
             </select>
         </label>
 
-        <div class="full" id="conteudo-programatico-texto-wrap">
-            <label class="full">
+        <div class="full bo-campo--inteiro" id="conteudo-programatico-texto-wrap">
+            <label class="full bo-campo--inteiro">
                 Conteúdo programático (texto/HTML)
                 <small class="muted" style="display:block;margin-bottom:6px;">No modo HTML, use apenas tags seguras (sem scripts/iframes).</small>
                 <textarea name="conteudo_programatico_texto" rows="6"><?php echo Helpers::e((string) $value('conteudo_programatico_texto', '')); ?></textarea>
             </label>
         </div>
 
-        <div class="full" id="conteudo-programatico-modulos-wrap">
+        <div class="full bo-campo--inteiro" id="conteudo-programatico-modulos-wrap">
             <div class="muted" style="margin-bottom:8px;">Cadastre módulos com título e itens (um item por linha). Se o JavaScript falhar, você ainda pode preencher os módulos já exibidos abaixo.</div>
             <div id="conteudo-programatico-modulos-lista">
                 <?php foreach ($modulosExistentes as $idx => $modulo): ?>
                     <div class="status-card" style="margin:12px 0;padding:12px;">
-                        <label class="full">
+                        <label class="full bo-campo--inteiro">
                             Título do módulo
                             <input type="text" name="conteudo_programatico_modulos_titulo[]" value="<?php echo Helpers::e($modulo['titulo']); ?>">
                         </label>
-                        <label class="full">
+                        <label class="full bo-campo--inteiro">
                             Itens do módulo (um por linha)
                             <textarea name="conteudo_programatico_modulos_itens[]" rows="4"><?php echo Helpers::e($modulo['itens']); ?></textarea>
                         </label>
@@ -236,36 +245,31 @@ if (empty($modulosExistentes)) {
             <button type="button" class="button-link" id="conteudo-programatico-add-modulo">Adicionar módulo</button>
         </div>
 
-        <h2 class="full" style="margin:16px 0 8px;">Metodologia, produto final e avaliação</h2>
-        <label class="full">
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(9, 'Metodologia, produto final e avaliação'); ?>
+        <label class="full bo-campo--inteiro">
             Metodologia (opcional)
             <textarea name="metodologia" rows="4"><?php echo Helpers::e((string) $value('metodologia', '')); ?></textarea>
         </label>
-        <label class="full">
+        <label class="full bo-campo--inteiro">
             Produto final (opcional)
             <small class="muted" style="display:block;margin-bottom:6px;">Informe uma competência por linha para virar itens na página pública (opcional).</small>
             <textarea name="produto_final" rows="4"><?php echo Helpers::e((string) $value('produto_final', '')); ?></textarea>
         </label>
-        <label class="full">
+        <label class="full bo-campo--inteiro">
             Avaliação (opcional)
             <textarea name="avaliacao" rows="4"><?php echo Helpers::e((string) $value('avaliacao', '')); ?></textarea>
         </label>
 
-        <h2 class="full" style="margin:16px 0 8px;">Publicação</h2>
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(10, 'Publicação'); ?>
         <label>
             Ordem
             <input type="number" name="ordem" min="0" value="<?php echo Helpers::e((string) $value('ordem', 0)); ?>">
         </label>
-        <label>
-            Status
-            <select name="status">
-                <?php foreach (array('rascunho', 'ativo', 'inativo', 'arquivado') as $statusOption): ?>
-                    <option value="<?php echo Helpers::e($statusOption); ?>" <?php echo ($value('status', 'rascunho') === $statusOption) ? 'selected' : ''; ?>>
-                        <?php echo Helpers::e($statusOption); ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </label>
+        <?php bo_escolha('status', array('rascunho' => 'Rascunho', 'ativo' => 'Ativo', 'inativo' => 'Inativo', 'arquivado' => 'Arquivado'), (string) $value('status', 'rascunho'), 'Status', array('tons' => array('ativo' => 'verde', 'arquivado' => 'vermelho'))); ?>
         <label class="checkbox">
             <input type="hidden" name="em_promocao" value="0">
             <input type="checkbox" name="em_promocao" value="1" <?php echo $checked('em_promocao', 0); ?>>
@@ -281,11 +285,20 @@ if (empty($modulosExistentes)) {
             <input type="checkbox" name="usar_turmas" value="1" <?php echo $checked('usar_turmas', 0); ?>>
             Usar turmas/edições
         </label>
+        <?php bo_secao_fechar(); ?>
+        </div>
+
+        <aside class="bo-form__lado">
+            <div class="bo-postit">
+                <b>Dica</b>
+                Só cursos <em>Ativos</em> aparecem no site. Com <em>Usar turmas/edições</em> ligado, a venda passa a ser por turma: crie ao menos uma turma aberta.
+            </div>
+        </aside>
+
         <?php $cancel_url = '/admin/cursos'; ?>
         <?php $showSaveAsCopy = (int) $value('id', 0) > 0; ?>
         <?php require BASE_PATH . '/resources/views/admin/partials/form-actions.php'; ?>
     </form>
-</section>
 </div>
 
 <script>

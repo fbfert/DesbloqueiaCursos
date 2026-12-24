@@ -15,6 +15,7 @@ $estadoAtual = strtoupper((string) $value('estado'));
 $cidadeAtual = (string) $value('cidade');
 ?>
 
+<?php require_once BASE_PATH . '/resources/views/backoffice/_form.php'; ?>
 <section class="admin-page">
     <header class="admin-page__header">
         <div>
@@ -25,55 +26,64 @@ $cidadeAtual = (string) $value('cidade');
 
     <?php require BASE_PATH . '/resources/views/auth/_errors.php'; ?>
 
-    <section class="status-card">
-        <form method="post" action="<?php echo Helpers::e($action_url); ?>" class="admin-form">
-            <input type="hidden" name="id" value="<?php echo (int) $value('id', 0); ?>">
+    <form method="post" action="<?php echo Helpers::e($action_url); ?>" class="admin-form bo-form">
+        <input type="hidden" name="id" value="<?php echo (int) $value('id', 0); ?>">
 
-            <label>Nome<input type="text" name="nome" value="<?php echo Helpers::e($value('nome')); ?>" required></label>
-            <label>E-mail<input type="email" name="email" value="<?php echo Helpers::e($value('email')); ?>" required></label>
-            <?php $cpfOpcional = is_array($usuario) && \App\Models\Usuario::semCpf($usuario); ?>
-            <label>CPF<input type="text" name="cpf" value="<?php echo Helpers::e($value('cpf')); ?>"<?php echo $cpfOpcional ? '' : ' required'; ?>>
-                <?php if ($cpfOpcional): ?><small>Conta sem CPF (criada pelo Google). Os certificados deste aluno ficam retidos até o CPF ser informado.</small><?php endif; ?>
-            </label>
-            <label>WhatsApp<input type="text" name="telefone" value="<?php echo Helpers::e($value('telefone')); ?>"></label>
-            <label>Estado (UF)
-                <select name="estado" id="usuario-estado">
-                    <option value="">Selecione o estado</option>
-                    <?php foreach (array('AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO') as $uf): ?>
-                        <option value="<?php echo Helpers::e($uf); ?>" <?php echo $estadoAtual === $uf ? 'selected' : ''; ?>><?php echo Helpers::e($uf); ?></option>
+        <div class="bo-form__principal">
+            <?php bo_secao_abrir(1, 'Quem é'); ?>
+                <label class="bo-campo--inteiro">Nome<input type="text" name="nome" value="<?php echo Helpers::e($value('nome')); ?>" required></label>
+                <label>E-mail<input type="email" name="email" value="<?php echo Helpers::e($value('email')); ?>" required></label>
+                <?php $cpfOpcional = is_array($usuario) && \App\Models\Usuario::semCpf($usuario); ?>
+                <label>CPF<input type="text" name="cpf" value="<?php echo Helpers::e($value('cpf')); ?>"<?php echo $cpfOpcional ? '' : ' required'; ?>>
+                    <?php if ($cpfOpcional): ?><small>Conta sem CPF (criada pelo Google). Os certificados deste aluno ficam retidos até o CPF ser informado.</small><?php endif; ?>
+                </label>
+                <label>WhatsApp<input type="text" name="telefone" value="<?php echo Helpers::e($value('telefone')); ?>"></label>
+                <label>Estado (UF)
+                    <select name="estado" id="usuario-estado">
+                        <option value="">Selecione o estado</option>
+                        <?php foreach (array('AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO') as $uf): ?>
+                            <option value="<?php echo Helpers::e($uf); ?>" <?php echo $estadoAtual === $uf ? 'selected' : ''; ?>><?php echo Helpers::e($uf); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label>Cidade
+                    <select name="cidade" id="usuario-cidade">
+                        <option value="">Selecione o estado primeiro</option>
+                    </select>
+                </label>
+            <?php bo_secao_fechar(); ?>
+
+            <?php bo_secao_abrir(2, 'Acesso'); ?>
+                <?php bo_escolha('status', array('ativo' => 'Ativo', 'inativo' => 'Inativo', 'bloqueado' => 'Bloqueado'), (string) $value('status', 'ativo'), 'Status', array(
+                    'tons' => array('ativo' => 'verde', 'bloqueado' => 'vermelho'),
+                )); ?>
+                <label>Senha <?php echo !empty($usuario) ? '(deixe em branco para manter)' : ''; ?>
+                    <input type="password" name="senha" <?php echo empty($usuario) ? 'required' : ''; ?>>
+                </label>
+            <?php bo_secao_fechar(); ?>
+
+            <?php bo_secao_abrir(3, 'Papéis', 'O que esta pessoa pode fazer no sistema.'); ?>
+                <div class="permission-grid bo-campo--inteiro">
+                    <?php foreach ($perfis as $perfil): ?>
+                        <label class="auth-check">
+                            <input type="checkbox" name="perfil_ids[]" value="<?php echo (int) $perfil['id']; ?>" <?php echo in_array((int) $perfil['id'], $perfilIdsOld, true) ? 'checked' : ''; ?>>
+                            <?php echo Helpers::e($perfil['nome']); ?> (<?php echo Helpers::e($perfil['slug']); ?>)
+                        </label>
                     <?php endforeach; ?>
-                </select>
-            </label>
-            <label>Cidade
-                <select name="cidade" id="usuario-cidade">
-                    <option value="">Selecione o estado primeiro</option>
-                </select>
-            </label>
-            <label>Status
-                <select name="status">
-                    <?php $statusAtual = (string) $value('status', 'ativo'); ?>
-                    <option value="ativo" <?php echo $statusAtual === 'ativo' ? 'selected' : ''; ?>>Ativo</option>
-                    <option value="inativo" <?php echo $statusAtual === 'inativo' ? 'selected' : ''; ?>>Inativo</option>
-                    <option value="bloqueado" <?php echo $statusAtual === 'bloqueado' ? 'selected' : ''; ?>>Bloqueado</option>
-                </select>
-            </label>
-            <label>Senha <?php echo !empty($usuario) ? '(deixe em branco para manter)' : ''; ?>
-                <input type="password" name="senha" <?php echo empty($usuario) ? 'required' : ''; ?>>
-            </label>
+                </div>
+            <?php bo_secao_fechar(); ?>
+        </div>
 
-            <div class="permission-grid">
-                <?php foreach ($perfis as $perfil): ?>
-                    <label class="auth-check">
-                        <input type="checkbox" name="perfil_ids[]" value="<?php echo (int) $perfil['id']; ?>" <?php echo in_array((int) $perfil['id'], $perfilIdsOld, true) ? 'checked' : ''; ?>>
-                        <?php echo Helpers::e($perfil['nome']); ?> (<?php echo Helpers::e($perfil['slug']); ?>)
-                    </label>
-                <?php endforeach; ?>
+        <aside class="bo-form__lado">
+            <div class="bo-postit">
+                <b>Dica</b>
+                <em>Bloqueado</em> impede o login na hora. Para dar acesso ao admin, marque um papel em <em>Papéis</em>; o que cada papel libera fica em Acessos › Permissões.
             </div>
+        </aside>
 
-            <?php $cancel_url = '/admin/usuarios'; ?>
-            <?php require BASE_PATH . '/resources/views/admin/partials/form-actions.php'; ?>
-        </form>
-    </section>
+        <?php $cancel_url = '/admin/usuarios'; ?>
+        <?php require BASE_PATH . '/resources/views/admin/partials/form-actions.php'; ?>
+    </form>
 </section>
 
 <script>

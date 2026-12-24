@@ -24,6 +24,8 @@ $relationText = function ($tipo) use ($relationValues) {
 };
 ?>
 
+<?php require_once BASE_PATH . '/resources/views/backoffice/_form.php'; ?>
+<?php $e = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); }; ?>
 <div class="admin-page">
 <section class="admin-page__header">
     <div>
@@ -35,122 +37,109 @@ $relationText = function ($tipo) use ($relationValues) {
 <?php require BASE_PATH . '/resources/views/auth/_errors.php'; ?>
 <?php require BASE_PATH . '/resources/views/auth/_success.php'; ?>
 
-<section class="status-card">
-    <form method="post" action="<?php echo htmlspecialchars($action_url, ENT_QUOTES, 'UTF-8'); ?>" class="admin-form">
-        <?php if (!empty($cupom['id'])): ?>
-            <input type="hidden" name="id" value="<?php echo (int) $cupom['id']; ?>">
-        <?php endif; ?>
+<form method="post" action="<?php echo htmlspecialchars($action_url, ENT_QUOTES, 'UTF-8'); ?>" class="admin-form bo-form">
+    <?php if (!empty($cupom['id'])): ?>
+        <input type="hidden" name="id" value="<?php echo (int) $cupom['id']; ?>">
+    <?php endif; ?>
 
-        <label>Código</label>
-        <input type="text" name="codigo" value="<?php echo htmlspecialchars((string) ($cupom['codigo'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
-
-        <label>Nome</label>
-        <input type="text" name="nome" value="<?php echo htmlspecialchars((string) ($cupom['nome'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
-
-        <label>Descrição</label>
-        <textarea name="descricao" rows="3"><?php echo htmlspecialchars((string) ($cupom['descricao'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></textarea>
-
-        <label>Tipo</label>
-        <select name="tipo">
-            <?php $tipoSelecionado = $cupom['tipo'] ?? 'publico'; ?>
-            <option value="publico" <?php echo $tipoSelecionado === 'publico' ? 'selected' : ''; ?>>Público</option>
-            <option value="privado" <?php echo $tipoSelecionado === 'privado' ? 'selected' : ''; ?>>Privado</option>
-            <option value="usuario" <?php echo $tipoSelecionado === 'usuario' ? 'selected' : ''; ?>>Usuário</option>
-            <option value="empresa" <?php echo $tipoSelecionado === 'empresa' ? 'selected' : ''; ?>>Empresa</option>
-        </select>
-
-        <label class="full">Validade do cupom</label>
-        <div class="full admin-cupons__escopo-opcoes">
-            <label class="checkbox">
-                <input type="radio" name="escopo" value="todo_site" <?php echo $escopoSelecionado === 'todo_site' ? 'checked' : ''; ?>>
-                Todo o site
+    <div class="bo-form__principal">
+        <?php bo_secao_abrir(1, 'O cupom'); ?>
+            <label>Código
+                <input type="text" name="codigo" value="<?php echo $e($cupom['codigo'] ?? ''); ?>">
             </label>
-            <label class="checkbox">
-                <input type="radio" name="escopo" value="cursos_especificos" <?php echo $escopoSelecionado === 'cursos_especificos' ? 'checked' : ''; ?>>
-                Cursos específicos
+            <label>Nome
+                <input type="text" name="nome" value="<?php echo $e($cupom['nome'] ?? ''); ?>">
             </label>
+            <label class="bo-campo--inteiro">Descrição
+                <textarea name="descricao" rows="3"><?php echo $e($cupom['descricao'] ?? ''); ?></textarea>
+            </label>
+            <?php bo_escolha('tipo', array('publico' => 'Público', 'privado' => 'Privado', 'usuario' => 'Usuário', 'empresa' => 'Empresa'), $cupom['tipo'] ?? 'publico', 'Tipo'); ?>
+            <?php bo_escolha('status', array('rascunho' => 'Rascunho', 'ativo' => 'Ativo', 'inativo' => 'Inativo', 'expirado' => 'Expirado'), $cupom['status'] ?? 'rascunho', 'Status', array(
+                'tons' => array('ativo' => 'verde', 'inativo' => 'vermelho', 'expirado' => 'vermelho'),
+            )); ?>
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(2, 'Desconto e limites'); ?>
+            <?php bo_escolha('desconto_tipo', array('percentual' => 'Percentual', 'valor' => 'Valor'), $cupom['desconto_tipo'] ?? 'percentual', 'Tipo de desconto'); ?>
+            <label>Valor do desconto
+                <input type="number" step="0.01" min="0" name="valor_desconto" value="<?php echo $e($cupom['valor_desconto'] ?? '0.00'); ?>">
+            </label>
+            <label>Quantidade mínima de vagas
+                <input type="number" min="0" name="quantidade_minima_vagas" value="<?php echo $e($cupom['quantidade_minima_vagas'] ?? ''); ?>">
+            </label>
+            <label>Limite total de usos
+                <input type="number" min="0" name="limite_total_usos" value="<?php echo $e($cupom['limite_total_usos'] ?? ''); ?>">
+            </label>
+            <label>Limite por usuário
+                <input type="number" min="0" name="limite_por_usuario" value="<?php echo $e($cupom['limite_por_usuario'] ?? ''); ?>">
+            </label>
+            <label>Data de início
+                <input type="datetime-local" name="data_inicio" value="<?php echo $e(isset($cupom['data_inicio']) && $cupom['data_inicio'] ? date('Y-m-d\TH:i', strtotime($cupom['data_inicio'])) : ''); ?>">
+            </label>
+            <label>Data de fim
+                <input type="datetime-local" name="data_fim" value="<?php echo $e(isset($cupom['data_fim']) && $cupom['data_fim'] ? date('Y-m-d\TH:i', strtotime($cupom['data_fim'])) : ''); ?>">
+            </label>
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(3, 'Onde vale'); ?>
+            <?php bo_escolha('escopo', array('todo_site' => 'Todo o site', 'cursos_especificos' => 'Cursos específicos'), $escopoSelecionado, 'Validade do cupom'); ?>
+            <div class="bo-campo--inteiro admin-cupons__cursos-bloco" data-admin-cupons-cursos <?php echo $escopoSelecionado === 'cursos_especificos' ? '' : 'hidden'; ?>>
+                <span class="bo-campo__rotulo">Cursos disponíveis</span>
+                <p class="admin-page__subtitle">Selecione um ou mais cursos ativos ou em rascunho para este cupom.</p>
+                <?php if (!empty($cursosDisponiveis)): ?>
+                    <div class="permission-grid admin-cupons__curso-grid">
+                        <?php foreach ($cursosDisponiveis as $curso): ?>
+                            <label class="checkbox">
+                                <input type="checkbox" name="cupom_curso_ids[]" value="<?php echo (int) $curso['id']; ?>" <?php echo !empty($cupomCursoIdsSelecionados[(int) $curso['id']]) ? 'checked' : ''; ?>>
+                                <span>
+                                    <?php echo $e($curso['nome']); ?><br>
+                                    <small>#<?php echo (int) $curso['id']; ?> | <?php echo $e($curso['status']); ?></small>
+                                </span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <p>Nenhum curso ativo ou em rascunho disponível para vincular.</p>
+                <?php endif; ?>
+            </div>
+            <label class="bo-campo--inteiro">Link promocional
+                <input type="text" name="link_promocional" value="<?php echo $e($cupom['link_promocional'] ?? ''); ?>">
+            </label>
+        <?php bo_secao_fechar(); ?>
+
+        <?php bo_secao_abrir(4, 'Restrições', 'Em branco, o cupom vale para todos.'); ?>
+            <label>Usuários permitidos
+                <textarea name="relacoes_usuarios" rows="2" placeholder="IDs ou lista separada por vírgula"><?php echo $e($relationText('usuario')); ?></textarea>
+            </label>
+            <label>Empresas permitidas
+                <textarea name="relacoes_empresas" rows="2" placeholder="Identificadores separados por vírgula"><?php echo $e($relationText('empresa')); ?></textarea>
+            </label>
+            <label>Perfis permitidos
+                <textarea name="relacoes_perfis" rows="2" placeholder="Slugs separados por vírgula"><?php echo $e($relationText('perfil')); ?></textarea>
+            </label>
+            <label>Tipos de curso permitidos
+                <textarea name="relacoes_tipos_curso" rows="2" placeholder="curso, evento"><?php echo $e($relationText('tipo_curso')); ?></textarea>
+            </label>
+            <label>Cidades permitidas
+                <textarea name="relacoes_cidades" rows="2" placeholder="Nomes separados por vírgula"><?php echo $e($relationText('cidade')); ?></textarea>
+            </label>
+            <label>Estados permitidos
+                <textarea name="relacoes_estados" rows="2" placeholder="UFs separados por vírgula"><?php echo $e($relationText('estado')); ?></textarea>
+            </label>
+        <?php bo_secao_fechar(); ?>
+    </div>
+
+    <aside class="bo-form__lado">
+        <div class="bo-postit">
+            <b>Dica</b>
+            Cupom não vale para curso em promoção. Deixe em <em>Rascunho</em> enquanto monta e só mude para <em>Ativo</em> quando estiver pronto.
         </div>
+    </aside>
 
-        <div class="full admin-cupons__cursos-bloco" data-admin-cupons-cursos <?php echo $escopoSelecionado === 'cursos_especificos' ? '' : 'hidden'; ?>>
-            <label>Cursos disponíveis</label>
-            <p class="admin-page__subtitle">Selecione um ou mais cursos ativos ou em rascunho para este cupom.</p>
-            <?php if (!empty($cursosDisponiveis)): ?>
-                <div class="permission-grid admin-cupons__curso-grid">
-                    <?php foreach ($cursosDisponiveis as $curso): ?>
-                        <label class="checkbox">
-                            <input type="checkbox" name="cupom_curso_ids[]" value="<?php echo (int) $curso['id']; ?>" <?php echo !empty($cupomCursoIdsSelecionados[(int) $curso['id']]) ? 'checked' : ''; ?>>
-                            <span>
-                                <?php echo htmlspecialchars((string) $curso['nome'], ENT_QUOTES, 'UTF-8'); ?><br>
-                                <small>#<?php echo (int) $curso['id']; ?> | <?php echo htmlspecialchars((string) $curso['status'], ENT_QUOTES, 'UTF-8'); ?></small>
-                            </span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-            <?php else: ?>
-                <p>Nenhum curso ativo ou em rascunho disponível para vincular.</p>
-            <?php endif; ?>
-        </div>
-
-        <label>Tipo de desconto</label>
-        <select name="desconto_tipo">
-            <?php $descontoTipoSelecionado = $cupom['desconto_tipo'] ?? 'percentual'; ?>
-            <option value="percentual" <?php echo $descontoTipoSelecionado === 'percentual' ? 'selected' : ''; ?>>Percentual</option>
-            <option value="valor" <?php echo $descontoTipoSelecionado === 'valor' ? 'selected' : ''; ?>>Valor</option>
-        </select>
-
-        <label>Valor do desconto</label>
-        <input type="number" step="0.01" min="0" name="valor_desconto" value="<?php echo htmlspecialchars((string) ($cupom['valor_desconto'] ?? '0.00'), ENT_QUOTES, 'UTF-8'); ?>">
-
-        <label>Quantidade mínima de vagas</label>
-        <input type="number" min="0" name="quantidade_minima_vagas" value="<?php echo htmlspecialchars((string) ($cupom['quantidade_minima_vagas'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
-
-        <label>Limite total de usos</label>
-        <input type="number" min="0" name="limite_total_usos" value="<?php echo htmlspecialchars((string) ($cupom['limite_total_usos'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
-
-        <label>Limite por usuário</label>
-        <input type="number" min="0" name="limite_por_usuario" value="<?php echo htmlspecialchars((string) ($cupom['limite_por_usuario'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
-
-        <label>Data de início</label>
-        <input type="datetime-local" name="data_inicio" value="<?php echo htmlspecialchars(isset($cupom['data_inicio']) && $cupom['data_inicio'] ? date('Y-m-d\TH:i', strtotime($cupom['data_inicio'])) : '', ENT_QUOTES, 'UTF-8'); ?>">
-
-        <label>Data de fim</label>
-        <input type="datetime-local" name="data_fim" value="<?php echo htmlspecialchars(isset($cupom['data_fim']) && $cupom['data_fim'] ? date('Y-m-d\TH:i', strtotime($cupom['data_fim'])) : '', ENT_QUOTES, 'UTF-8'); ?>">
-
-        <label>Status</label>
-        <select name="status">
-            <?php $statusSelecionado = $cupom['status'] ?? 'rascunho'; ?>
-            <option value="rascunho" <?php echo $statusSelecionado === 'rascunho' ? 'selected' : ''; ?>>Rascunho</option>
-            <option value="ativo" <?php echo $statusSelecionado === 'ativo' ? 'selected' : ''; ?>>Ativo</option>
-            <option value="inativo" <?php echo $statusSelecionado === 'inativo' ? 'selected' : ''; ?>>Inativo</option>
-            <option value="expirado" <?php echo $statusSelecionado === 'expirado' ? 'selected' : ''; ?>>Expirado</option>
-        </select>
-
-        <label>Link promocional</label>
-        <input type="text" name="link_promocional" value="<?php echo htmlspecialchars((string) ($cupom['link_promocional'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
-
-        <label>Usuários permitidos</label>
-        <textarea name="relacoes_usuarios" rows="2" placeholder="IDs ou lista separada por vírgula"><?php echo htmlspecialchars($relationText('usuario'), ENT_QUOTES, 'UTF-8'); ?></textarea>
-
-        <label>Empresas permitidas</label>
-        <textarea name="relacoes_empresas" rows="2" placeholder="Identificadores separados por vírgula"><?php echo htmlspecialchars($relationText('empresa'), ENT_QUOTES, 'UTF-8'); ?></textarea>
-
-        <label>Perfis permitidos</label>
-        <textarea name="relacoes_perfis" rows="2" placeholder="Slugs separados por vírgula"><?php echo htmlspecialchars($relationText('perfil'), ENT_QUOTES, 'UTF-8'); ?></textarea>
-
-        <label>Tipos de curso permitidos</label>
-        <textarea name="relacoes_tipos_curso" rows="2" placeholder="curso, evento"><?php echo htmlspecialchars($relationText('tipo_curso'), ENT_QUOTES, 'UTF-8'); ?></textarea>
-
-        <label>Cidades permitidas</label>
-        <textarea name="relacoes_cidades" rows="2" placeholder="Nomes separados por vírgula"><?php echo htmlspecialchars($relationText('cidade'), ENT_QUOTES, 'UTF-8'); ?></textarea>
-
-        <label>Estados permitidos</label>
-        <textarea name="relacoes_estados" rows="2" placeholder="UFs separados por vírgula"><?php echo htmlspecialchars($relationText('estado'), ENT_QUOTES, 'UTF-8'); ?></textarea>
-
-        <?php $cancel_url = '/admin/cupons'; ?>
-        <?php $showSaveAsCopy = !empty($cupom['id']); ?>
-        <?php require BASE_PATH . '/resources/views/admin/partials/form-actions.php'; ?>
-    </form>
-</section>
+    <?php $cancel_url = '/admin/cupons'; ?>
+    <?php $showSaveAsCopy = !empty($cupom['id']); ?>
+    <?php require BASE_PATH . '/resources/views/admin/partials/form-actions.php'; ?>
+</form>
 
 </div>
 
