@@ -102,7 +102,7 @@ if (empty($modulosExistentes)) {
             </select>
             <small class="muted" style="display:block;margin-top:6px;">Segure Ctrl ou Cmd para selecionar mais de um professor.</small>
         </label>
-        <?php bo_escolha('tipo', array('curso' => 'Curso', 'evento' => 'Evento'), (string) $value('tipo', ''), 'Tipo'); ?>
+        <?php bo_escolha('tipo', array('curso' => 'Curso', 'evento' => 'Evento'), (string) $value('tipo', 'curso'), 'Tipo'); ?>
         <label>
             Modalidade
             <select name="modalidade">

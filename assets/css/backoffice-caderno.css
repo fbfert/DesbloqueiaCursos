@@ -190,7 +190,8 @@ body.bo-body {
 .bo-abas a.is-ativa { background: var(--laranja); color: #fff; border-color: var(--laranja); box-shadow: 0 4px 8px -4px rgba(184,74,0,.6); }
 
 .bo-subabas { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; }
-.bo-subabas a { color: var(--texto2); font-weight: 500; text-decoration: none; white-space: nowrap; padding: 1px 0; }
+.bo-subabas a { color: var(--texto2); font-weight: 500; text-decoration: none; white-space: nowrap; padding: 1px 0;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .bo-subabas a:hover { color: var(--violeta); }
 .bo-subabas a.is-ativa { color: var(--violeta); font-weight: 700; background: linear-gradient(transparent 60%, var(--marca) 60%); }
 

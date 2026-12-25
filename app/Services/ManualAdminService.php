@@ -57,6 +57,27 @@ class ManualAdminService
         return $lista;
     }
 
+    /**
+     * Só slug, título e acesso de cada capítulo, sem ler nem converter o
+     * markdown: é o que a busca rápida precisa em toda tela do admin.
+     */
+    public function titulos($usuarioId)
+    {
+        $lista = array();
+        foreach (ManualAdmin::capitulos() as $slug => $meta) {
+            if (!is_readable(ManualAdmin::arquivo($slug))) {
+                continue;
+            }
+            $lista[] = array(
+                'slug' => $slug,
+                'titulo' => $meta['titulo'],
+                'tem_acesso' => $this->temAcesso($meta, $usuarioId),
+            );
+        }
+
+        return $lista;
+    }
+
     public function capitulo($slug, $usuarioId)
     {
         if (!ManualAdmin::existe($slug)) {

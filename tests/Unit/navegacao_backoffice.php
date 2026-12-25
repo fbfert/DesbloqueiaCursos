@@ -294,4 +294,63 @@ it('professor: shell comum renderiza com o menu do professor', function () {
     expect(strpos($layout, "resources/views/professor/_shell.php") !== false)->toBeTrue();
 });
 
+/** RBAC de mentira que conta as consultas. */
+class RbacContadorNav extends RbacFalsoNav
+{
+public $chamadas = 0;
+
+public function userHasAnyPermission($usuarioId, array $permissions)
+{
+    $this->chamadas++;
+    return parent::userHasAnyPermission($usuarioId, $permissions);
+}
+}
+
+describe('Correções da revisão final');
+
+it('revisor: tela de revisão de item marca o curso do item', function () {
+    $cursos = array(array('id' => 5, 'nome' => 'Direito Civil'), array('id' => 7, 'nome' => 'Processo Civil'));
+    $nav = new NavegacaoBackoffice(new RbacFalsoNav(array(), false));
+    $menu = $nav->menu('revisor', 1, $cursos);
+    foreach (array('/revisor/conteudo?item_id=3', '/revisor/questoes?item_id=3') as $uri) {
+        $local = $nav->localizar('revisor', NavegacaoBackoffice::uriRevisor($uri, 7), $menu);
+        expect($local['tela'])->toBe('/revisor/curso?curso_id=7');
+        expect(count($local['migalhas']) > 0)->toBeTrue();
+    }
+    expect(NavegacaoBackoffice::uriRevisor('/revisor', 0))->toBe('/revisor');
+    expect(NavegacaoBackoffice::uriRevisor('/revisor/curso?curso_id=5', 7))->toBe('/revisor/curso?curso_id=5');
+});
+
+it('admin: menu e busca consultam cada conjunto de permissões uma vez só', function () {
+    $rbac = new RbacContadorNav(array('pedidos.ver', 'financeiro.ver'), false);
+    $nav = new NavegacaoBackoffice($rbac);
+    $distintos = array();
+    foreach (nav_todas_telas($nav->areas('admin')) as $tela) {
+        if ($tela['permissoes']) {
+            $p = $tela['permissoes'];
+            sort($p);
+            $distintos[implode('|', $p)] = true;
+        }
+    }
+    $nav->menu('admin', 1);
+    $nav->indiceBusca('admin', 1);
+    $nav->menu('admin', 1);
+    $capitulosComPermissao = 0;
+    foreach (\App\Support\ManualAdmin::capitulos() as $meta) {
+        if (!empty($meta['permissoes'])) {
+            $capitulosComPermissao++;
+        }
+    }
+    expect($rbac->chamadas <= count($distintos) + $capitulosComPermissao)->toBeTrue();
+});
+
+it('manual: títulos para a busca saem sem converter o markdown', function () {
+    $manual = new \App\Services\ManualAdminService(new RbacFalsoNav(array('pedidos.ver'), false));
+    $esperado = array();
+    foreach ($manual->indice(1, false) as $cap) {
+        $esperado[] = array('slug' => $cap['slug'], 'titulo' => $cap['titulo'], 'tem_acesso' => $cap['tem_acesso']);
+    }
+    expect($manual->titulos(1))->toBe($esperado);
+});
+
 exit(testes_resumo());

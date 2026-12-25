@@ -21,6 +21,12 @@ class NavegacaoBackoffice
     /** @var RbacService */
     private $rbac;
 
+    /** @var array<string, bool> Resultado de pode() por usuário e conjunto de permissões, dentro do request. */
+    private $podeCache = array();
+
+    /** @var array<string, array> Menu já filtrado por perfil, usuário e cursos, dentro do request. */
+    private $menuCache = array();
+
     public function __construct(?RbacService $rbac = null)
     {
         $this->rbac = $rbac ?: new RbacService();
@@ -46,6 +52,10 @@ class NavegacaoBackoffice
     /** Áreas e telas que o usuário pode abrir; área sem tela permitida some. */
     public function menu($perfil, $usuarioId, array $cursos = array())
     {
+        $chave = $perfil . '#' . (int) $usuarioId . '#' . md5(serialize($cursos));
+        if (isset($this->menuCache[$chave])) {
+            return $this->menuCache[$chave];
+        }
         $menu = array();
         foreach ($this->areas($perfil, $cursos) as $area) {
             $divisorias = array();
@@ -70,7 +80,24 @@ class NavegacaoBackoffice
             $menu[] = $area;
         }
 
-        return $menu;
+        return $this->menuCache[$chave] = $menu;
+    }
+
+    /**
+     * Caminho usado para marcar o menu do revisor. As telas de revisão de um
+     * item (/revisor/conteudo, /revisor/questoes) não levam curso_id na URL:
+     * nelas vale o curso do item, que o controller já conhece.
+     */
+    public static function uriRevisor($uri, $cursoAtualId)
+    {
+        $uri = (string) $uri;
+        $cursoAtualId = (int) $cursoAtualId;
+        $caminho = (string) parse_url($uri, PHP_URL_PATH);
+        if ($cursoAtualId > 0 && $caminho !== '/revisor/curso' && strpos($caminho, '/revisor/') === 0) {
+            return '/revisor/curso?curso_id=' . $cursoAtualId;
+        }
+
+        return $uri;
     }
 
     /**
@@ -155,7 +182,7 @@ class NavegacaoBackoffice
 
         if ($perfil === 'admin') {
             $manual = new ManualAdminService($this->rbac);
-            foreach ($manual->indice($usuarioId, false) as $cap) {
+            foreach ($manual->titulos($usuarioId) as $cap) {
                 if (empty($cap['tem_acesso'])) {
                     continue;
                 }
@@ -176,8 +203,13 @@ class NavegacaoBackoffice
         if (!$permissoes) {
             return true;
         }
+        sort($permissoes);
+        $chave = (int) $usuarioId . '#' . implode('|', $permissoes);
+        if (!isset($this->podeCache[$chave])) {
+            $this->podeCache[$chave] = (bool) $this->rbac->userHasAnyPermission($usuarioId, $permissoes);
+        }
 
-        return (bool) $this->rbac->userHasAnyPermission($usuarioId, $permissoes);
+        return $this->podeCache[$chave];
     }
 
     private function migalhas(array $area, array $div, array $tela)

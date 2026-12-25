@@ -144,6 +144,11 @@
         caixa.addEventListener('mousedown', function (e) { if (e.target === caixa) { fechar(); } });
     }
 
+    /** O atalho só aparece se a tela de destino está no índice, ou seja, se o usuário pode abri-la. */
+    function temTela(href) {
+        return indice.some(function (i) { return i.tipo === 'tela' && i.href === href; });
+    }
+
     function atalhos(texto) {
         var extra = [];
         var limpo = texto.trim();
@@ -151,10 +156,10 @@
             return extra;
         }
         var semAcento = normalizar(limpo);
-        if (/^aluno\s+\S/.test(semAcento)) {
+        if (/^aluno\s+\S/.test(semAcento) && temTela('/admin/usuarios')) {
             var nome = limpo.replace(/^\S+\s+/, '');
             extra.push({ rotulo: 'Procurar aluno “' + nome + '”', caminho: 'Acessos › Usuários', href: '/admin/usuarios?q=' + encodeURIComponent(nome), tipo: 'atalho' });
-        } else if (/^#?\d{2,}$/.test(limpo) || /^pr-?\d/i.test(limpo)) {
+        } else if ((/^#?\d{2,}$/.test(limpo) || /^pr-?\d/i.test(limpo)) && temTela('/admin/pedidos')) {
             var codigo = limpo.replace(/^#/, '');
             extra.push({ rotulo: 'Procurar pedido “' + codigo + '”', caminho: 'Vendas › Pedidos', href: '/admin/pedidos?q=' + encodeURIComponent(codigo), tipo: 'atalho' });
         }

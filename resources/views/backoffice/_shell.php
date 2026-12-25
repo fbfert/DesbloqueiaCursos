@@ -122,6 +122,7 @@ $boGrupoAtual = null;
                         <span class="bo-avatar" aria-hidden="true"><?php echo Helpers::e($boInicial); ?></span>
                     </summary>
                     <div class="bo-conta__menu">
+                        <a href="/v2/minha-conta"><?php echo $boIcone('chave'); ?>Minha conta</a>
                         <a href="/"><?php echo $boIcone('portal'); ?>Ver o site</a>
                         <a href="/logout"><?php echo $boIcone('sair'); ?>Sair</a>
                     </div>
@@ -146,7 +147,7 @@ $boGrupoAtual = null;
                     <nav class="bo-subabas" aria-label="Telas de <?php echo Helpers::e($boDivAtiva['rotulo']); ?>">
                         <?php foreach ($boDivAtiva['telas'] as $boTela): ?>
                             <?php $boTelaAtiva = $boLocal['tela'] === $boTela['href']; ?>
-                            <a class="<?php echo $boTelaAtiva ? 'is-ativa' : ''; ?>" href="<?php echo Helpers::e($boTela['href']); ?>"<?php echo $boTelaAtiva ? ' aria-current="page"' : ''; ?>><?php echo Helpers::e($boTela['rotulo']); ?></a>
+                            <a class="<?php echo $boTelaAtiva ? 'is-ativa' : ''; ?>" href="<?php echo Helpers::e($boTela['href']); ?>" title="<?php echo Helpers::e($boTela['rotulo']); ?>"<?php echo $boTelaAtiva ? ' aria-current="page"' : ''; ?>><?php echo Helpers::e($boTela['rotulo']); ?></a>
                         <?php endforeach; ?>
                     </nav>
                 <?php endif; ?>
