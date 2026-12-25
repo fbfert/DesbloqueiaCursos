@@ -4,7 +4,7 @@ Este capítulo explica o assistente lateral do admin: o que ele consulta, como e
 
 ## O que é o assistente
 
-O assistente é um chat que abre na lateral de qualquer tela do admin, pelo botão **✦ Assistente** no canto inferior direito. Você escreve do jeito que falaria com uma pessoa, e ele busca a resposta nos dados do sistema:
+O assistente é um chat que abre na lateral de qualquer tela do admin, pelo botão laranja **Assistente**, na barra superior. Você escreve do jeito que falaria com uma pessoa, e ele busca a resposta nos dados do sistema:
 
 - "Como está o resultado do mês?"
 - "Quais contas a pagar vencem nesta semana?"
