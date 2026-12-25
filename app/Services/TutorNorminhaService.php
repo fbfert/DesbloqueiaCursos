@@ -1278,7 +1278,7 @@ class TutorNorminhaService
         $errors = array();
 
         $modelo = trim((string) (isset($input['tutor_ia_modelo']) ? $input['tutor_ia_modelo'] : ''));
-        if ($modelo !== '' && !\App\Support\NorminhaModelos::existe($modelo)) {
+        if ($modelo !== '' && !\App\Support\NorminhaModelos::oferecido($modelo)) {
             $errors[] = 'Modelo desconhecido. Escolha um da lista.';
         }
 

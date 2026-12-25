@@ -54,9 +54,22 @@ it('devolve null para modelo desconhecido, e não zero', function () {
     expect(NorminhaModelos::existe('gpt-que-nao-existe'))->toBeFalse();
 });
 
-it('nunca deixa o cache maior que a entrada', function () {
-    $c = NorminhaModelos::custo('gpt-5.6-luna', 100, 999999, 0);
-    expect(abs($c - (100 * 0.02) / 1000000) < 0.000000001)->toBeTrue();
+it('modelos que a OpenAI tirou do ar continuam no preço, mas saem da escolha', function () {
+    // gpt-5-mini e gpt-5-nano foram descontinuados em 11/12/2026 (chamada dá
+    // 404). O gasto já feito com eles precisa continuar somando no teto, então
+    // o preço fica; o que não pode é a tela oferecê-los de novo.
+    foreach (array('gpt-5-mini', 'gpt-5-nano') as $velho) {
+        expect(NorminhaModelos::custo($velho, 1000, 0, 1000) !== null)->toBeTrue();
+        expect(NorminhaModelos::oferecido($velho))->toBeFalse();
+    }
+    expect(NorminhaModelos::oferecido('gpt-que-nao-existe'))->toBeFalse();
+});
+
+it('gpt-6.2-sol está no catálogo, com preço, e pode ser escolhido', function () {
+    expect(NorminhaModelos::oferecido('gpt-6.2-sol'))->toBeTrue();
+    // 1 milhão de entrada sem cache + 1 milhão de saída = 2 + 10 dólares.
+    expect(abs(NorminhaModelos::custo('gpt-6.2-sol', 1000000, 0, 1000000) - 12.0) < 0.000001)->toBeTrue();
+    expect(abs(NorminhaModelos::custo('gpt-6.2-sol', 1000000, 1000000, 0) - 0.10) < 0.000001)->toBeTrue();
 });
 
 $pdo = testes_conectar_banco();
@@ -65,6 +78,15 @@ if ($banco === 'desbloqueiacursos') {
     fwrite(STDERR, "\nRECUSADO: este teste escreve.\n");
     exit(1);
 }
+
+it('salvar a configuração recusa modelo descontinuado', function () {
+    $erros = (new TutorNorminhaService())->salvarIa(array('tutor_ia_modelo' => 'gpt-5-mini', 'tutor_ia_teto_mensal_usd' => '10'));
+    expect(in_array('Modelo desconhecido. Escolha um da lista.', isset($erros['errors']) ? $erros['errors'] : array(), true))->toBeTrue();
+});
+it('nunca deixa o cache maior que a entrada', function () {
+    $c = NorminhaModelos::custo('gpt-5.6-luna', 100, 999999, 0);
+    expect(abs($c - (100 * 0.02) / 1000000) < 0.000000001)->toBeTrue();
+});
 
 $pdo->beginTransaction();
 $pdo->exec('DELETE FROM norminha_mensagens');

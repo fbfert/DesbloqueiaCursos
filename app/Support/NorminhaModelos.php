@@ -36,6 +36,17 @@ class NorminhaModelos
     public static function catalogo()
     {
         return array(
+            'gpt-6.2-sol' => array(
+                'rotulo' => 'GPT-6.2 Sol',
+                'faixa' => 'Equilibrado',
+                'entrada' => 2.00,
+                'entrada_cache' => 0.10,
+                'saida' => 10.00,
+                'aceita_temperatura' => false,
+                'recomendado' => true,
+                'nota' => 'Escolhido em 25/12/2026, quando o GPT-5 Mini saiu do ar. Preço levantado '
+                    . 'nessa data em fontes de dezembro de 2026; confira na página de preços da OpenAI.',
+            ),
             'gpt-5.6-luna' => array(
                 'rotulo' => 'GPT-5.6 Luna',
                 'faixa' => 'Econômico',
@@ -43,7 +54,7 @@ class NorminhaModelos
                 'entrada_cache' => 0.02,
                 'saida' => 1.20,
                 'aceita_temperatura' => false,
-                'recomendado' => true,
+                'recomendado' => false,
                 'nota' => 'Suficiente para tutoria apoiada em conteúdo já recuperado do curso. '
                     . 'Dez vezes mais barato que o equilibrado.',
             ),
@@ -55,7 +66,8 @@ class NorminhaModelos
                 'saida' => 2.00,
                 'aceita_temperatura' => false,
                 'recomendado' => false,
-                'nota' => 'Alternativa da geração anterior, preço parecido com o Luna.',
+                'oferecido' => false,
+                'nota' => 'Descontinuado pela OpenAI em 11/12/2026. Fica aqui só para somar o gasto já feito com ele.',
             ),
             'gpt-5-nano' => array(
                 'rotulo' => 'GPT-5 Nano',
@@ -65,7 +77,8 @@ class NorminhaModelos
                 'saida' => 0.40,
                 'aceita_temperatura' => false,
                 'recomendado' => false,
-                'nota' => 'O mais barato da lista. Respostas mais curtas e menos elaboradas.',
+                'oferecido' => false,
+                'nota' => 'Descontinuado pela OpenAI em 11/12/2026. Fica aqui só para somar o gasto já feito com ele.',
             ),
             'gpt-5.6-terra' => array(
                 'rotulo' => 'GPT-5.6 Terra',
@@ -107,6 +120,18 @@ class NorminhaModelos
         $d = self::dados($modelo);
 
         return $d === null ? true : !empty($d['aceita_temperatura']);
+    }
+
+    /**
+     * O modelo pode ser escolhido na tela? Modelo que a OpenAI tirou do ar
+     * continua no catálogo (o preço soma o gasto antigo no teto), mas não é
+     * oferecido nem aceito ao salvar.
+     */
+    public static function oferecido($modelo)
+    {
+        $d = self::dados($modelo);
+
+        return $d !== null && (!isset($d['oferecido']) || $d['oferecido']);
     }
 
     /** O modelo existe no catálogo? */

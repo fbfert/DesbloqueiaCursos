@@ -260,6 +260,7 @@ $pronta = $chaveOk && $modeloAtual !== '';
         </label>
 
         <?php foreach ($catalogo as $id => $m): ?>
+            <?php if (isset($m['oferecido']) && !$m['oferecido'] && $modeloAtual !== $id) { continue; } ?>
             <label class="ni-modelo">
                 <div class="ni-modelo__topo">
                     <span>
